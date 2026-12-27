@@ -1,0 +1,91 @@
+// ============================================================
+// Firestore Security Rules — Matis
+// À déployer : Firebase Console > Firestore > Rules
+// (ou `firebase deploy --only firestore:rules`)
+// ============================================================
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------- Fonctions utilitaires ----------
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    // Un admin est un utilisateur authentifié dont le document
+    // `users/{uid}` contient role == 'admin'.
+    function isAdmin() {
+      return isSignedIn() &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+
+    function isSelf(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    // ---------- users ----------
+    // Lecture autorisée pour tout utilisateur authentifié.
+    // Création réservée aux admins (un nouveau compte doit être
+    // provisionné par un admin, sinon le rôle ne peut pas être défini).
+    // Modification/suppression limitées à l'utilisateur lui-même,
+    // ou par un admin (y compris le changement de rôle).
+    match /users/{userId} {
+      allow read: if isSignedIn();
+      allow create: if isAdmin();
+      allow update: if isSelf(userId) || isAdmin();
+      allow delete: if isSelf(userId) || isAdmin();
+    }
+
+    // ---------- notifications (plein écran au démarrage) ----------
+    // Lecture pour tout utilisateur authentifié (la ciblage
+    // "utilisateur précis" est appliqué côté client),
+    // écriture réservée aux admins.
+    match /notifications/{notificationId} {
+      allow read: if isSignedIn();
+      allow create, update, delete: if isAdmin();
+    }
+
+    // ---------- incidents (diagnostic iOS remonté) ----------
+    // Lecture pour tout utilisateur authentifié.
+    // Écriture (création / changement de statut) réservée aux admins.
+    // Les incidents remontés par le raccourci iOS via le Cloud
+    // Function sont écrits avec les privilèges du service
+    // (les règles Firestore ne s'appliquent pas aux Cloud Functions
+    // appelées avec les credentials admin SDK).
+    match /incidents/{incidentId} {
+      allow read: if isSignedIn();
+      allow create, update, delete: if isAdmin();
+    }
+
+    // ---------- tutorials (CMS) ----------
+    // Lecture : admin, ou utilisateur authentifié pour un tutoriel
+    // publié (published == true).
+    match /tutorials/{tutorialId} {
+      allow read: if isSignedIn() &&
+        (isAdmin() || get(/databases/$(database)/documents/tutorials/$(tutorialId)).data.published == true);
+      allow create, update, delete: if isAdmin();
+    }
+
+    // ---------- analytics ----------
+    // Chaque utilisateur peut créer des événements pour lui-même
+    // (uid = request.auth.uid).
+    // Lecture : admin, ou le document de l'événement de l'utilisateur.
+    match /analytics/{eventId} {
+      allow create: if isSignedIn() &&
+        request.resource.data.uid == request.auth.uid;
+      allow read: if isAdmin() ||
+        (isSignedIn() && get(/databases/$(database)/documents/analytics/$(eventId)).data.uid == request.auth.uid);
+    }
+
+    // ---------- acknowledgements (acquittement des notifications) ----------
+    // Un utilisateur peut créer son acquittement pour sa propre
+    // notification ; la lecture est limitée à l'auteur ou à un admin.
+    match /acknowledgements/{ackId} {
+      allow create: if isSignedIn() && request.resource.data.uid == request.auth.uid;
+      allow read: if isAdmin() ||
+        (isSignedIn() && request.resource.data.uid == request.auth.uid);
+    }
+  }
+}

@@ -1,0 +1,107 @@
+# Matis — PWA (GitHub Pages + Firebase)
+
+Espace utilisateur (notifications plein écran, tutoriels vidéos externes, assistance Shortcuts iOS, rédacteur d'email) + espace administrateur (maintenance/incidents, éditeur de notifications, CRUD tutoriels, gestion des utilisateurs, analytics avec Chart.js).
+
+## Arborescence
+
+```
+.
+├── index.html            # UI (HTML5, sans build)
+├── styles.css            # Design System Fluent (Mica/Acrylic, clair/sombre)
+├── app.js                # Logique applicative (ES6+, vanilla)
+├── service-worker.js     # PWA : pré-cache + cache de secours
+├── manifest.json         # Manifest Web App
+├── firebase-config.js    # Configuration Firebase (chargée dynamiquement)
+└── firestore.rules       # Règles Firestore (à déployer)
+```
+
+Icônes : uniquement des icônes Fluent d'Icons8, au format `https://img.icons8.com/fluency/200/[icon-name].png` (voir `manifest.json` et la liste `ICONS` dans `app.js`).
+
+## 1. Configuration Firebase
+
+1. Créez un projet Firebase (ex. `matis`).
+2. Activez **Authentication** (Email/Mot de passe) et **Firestore**.
+3. Dans `firebase-config.js`, remplacez les valeurs `VOTRE_API_KEY`, `matis`, etc. par les vôtres (Firebase Console → Project settings → Your apps → SDK setup).
+4. Déployez les règles :
+   - Firebase Console → Firestore → Rules → **Modifier/éditer** puis **Publier**, **ou**
+   - `firebase deploy --only firestore:rules`
+5. (Optionnel) Dans la console Firebase, créez les collections/documents de référence :
+   - `users/{uid}` : `{ email, role: 'admin' | 'user' }`
+   - `notifications/{id}` : `{ title, description, icon, target: 'all' | 'user', buttons: [{id, label, type: 'internal'|'external'|'close', target}], active, createdAt }`
+   - `incidents/{id}` : `{ battery, model, osVersion, storageFree, ip, screenshot, status: 'Ouvert'|'En cours'|'Résolu', createdAt }`
+   - `tutorials/{id}` : `{ title, description, category, videoUrl, icon, published }`
+   - `analytics/{id}` : `{ type, data, uid, at }`
+   - `acknowledgements/{id}` : `{ notificationId, uid, at }`
+
+## 2. Déploiement sur GitHub Pages
+
+Le site doit être servi depuis la racine du dépôt (pas de sous-répertoire) pour que les chemins `./` fonctionnent. Dans `manifest.json`, `service-worker.js` et `app.js`, tous les chemins sont relatifs (`./`).
+
+1. Committez ces fichiers dans le dépôt GitHub (branche `main` ou `gh-pages`).
+2. Dans le repo GitHub : **Settings → Pages → Source : main branch / / (root)**.
+3. L'application est disponible sur `https://<user>.github.io/matis/` (si le repo est `user/matis`).
+
+## 3. Raccourci Apple (Shortcuts) sur iPhone
+
+### 3.1. Schéma d'URL du raccourci iOS
+
+Le raccourci s'exécute via le schéma `shortcuts://` :
+
+```
+shortcuts://run-shortcut?name=[NomDuRaccourci]&input=[Input optionnel]
+```
+
+Exemple concret (depuis la section « Assistance » de l'app) :
+
+```
+shortcuts://run-shortcut?name=Diagnostic%20iPhone&input=battery%3D80
+```
+
+### 3.2. Structure exacte de la requête HTTP POST
+
+Le raccourci collecte les données système de l'iPhone, puis effectue un **HTTP POST** vers un endpoint. Firestore (mode v1) ne permet pas d'écrire via son API REST public ; il faut passer par un **Cloud Function** (ex. `logIncident`) exposé en HTTP. La structure du corps JSON du POST est la suivante :
+
+```
+POST https://<region>-<project>.cloudfunctions.net/logIncident HTTP/1.1
+Content-Type: application/json
+
+{
+  "device": {
+    "model": "iPhone14,2",
+    "osVersion": "iOS 17.4",
+    "battery": 82,
+    "storageFree": "45.2 GB",
+    "ip": "192.168.1.5"
+  },
+  "screenshot": "<URL ou chaîne Base64 (data:image/png;base64,...)>",
+  "source": "shortcut"
+}
+```
+
+- `battery` : niveau de batterie (0–100).
+- `model` : modèle de l'iPhone (ex. `iPhone14,2`).
+- `osVersion` : version iOS.
+- `storageFree` : espace de stockage libre.
+- `ip` : adresse IP locale.
+- `screenshot` : capture d'écran, encodée en Base64 (ou référence URL).
+
+Le Cloud Function écrit le document correspondant dans la collection `incidents` (même schéma que ci-dessus), et l'admin peut changer le statut (Ouvert / En cours / Résolu) depuis la console Maintenance.
+
+### 3.3. Étapes pour créer le raccourci sur iPhone
+
+1. Ouvrez l'application **Shortcuts** sur iPhone.
+2. **Créer un raccourci** nommé `Diagnostic iPhone`.
+3. Ajoutez les actions :
+   - *Get Device Info* (modèle, iOS version, batterie, stockage, IP) — ou utiliser des actions *Get Battery Level*, *Get iOS Version*, etc.
+   - *Take Screenshot* (optionnel) puis *Get Details About Screenshot* pour obtenir l'image.
+   - *Run JavaScript on Web* ou *URL* pour encoder le JSON (ou utiliser *Shortcuts* → *Get Contents of URL* avec un script serveur).
+   - *URL* avec l'URL du Cloud Function (`https://<region>-<project>.cloudfunctions.net/logIncident`) et la méthode **POST** + header `Content-Type: application/json`.
+4. Configurez le raccourci pour passer le JSON encodé dans le corps.
+5. Testez avec une entrée vide : `shortcuts://run-shortcut?name=Diagnostic%20iPhone`.
+6. Dans l'app (section Assistance), saisissez le même nom de raccourci et lancez le diagnostic via le bouton « Lancer le diagnostic ».
+
+## 4. Sécurité des données
+
+- Rôles `admin` / `user` : gérés dans la collection `users` (voir `firestore.rules`).
+- Toutes les écritures applicatives sensibles (notifications, incidents, tutoriels, utilisateurs) sont limitées aux admins selon `firestore.rules`.
+- Les événements d'usage (`analytics`) sont créés par l'utilisateur authentifié pour lui-même.

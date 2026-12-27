@@ -1,0 +1,25 @@
+{
+  "name": "Matis — PWA",
+  "short_name": "Matis",
+  "description": "Espace utilisateur avec notifications plein écran, tutoriels, assistance et back-office admin.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#eef1f8",
+  "theme_color": "#eef1f8",
+  "icons": [
+    {
+      "src": "https://img.icons8.com/fluency/200/home.png",
+      "sizes": "any",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "https://img.icons8.com/fluency/200/settings.png",
+      "sizes": "any",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
