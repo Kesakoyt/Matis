@@ -111,6 +111,12 @@ Le Cloud Function écrit le document correspondant dans la collection `incidents
 5. Testez avec une entrée vide : `shortcuts://run-shortcut?name=Diagnostic%20iPhone`.
 6. Dans le dashboard admin (section « Assistance & commandes »), saisissez le même nom de raccourci et lancez le diagnostic via « Lancer le diagnostic », ou envoyez une commande **Raccourci iOS Shortcuts** à un utilisateur / à tous les utilisateurs (exécution temps réel via la collection `commands`).
 
+## 3.4. Pas de téléchargement dans les navigateurs (PWA uniquement)
+
+- Matis reste une **PWA** : `manifest.json` (`display: "standalone"`), `service-worker.js` (pré-cache hors ligne), icônes Apple et `apple-mobile-web-app-capable` / `mobile-web-app-capable`.
+- La bannière automatique « Installer / Télécharger l'application » de Chrome/Edge est neutralisée via `beforeinstallprompt` (`e.preventDefault()`). L'installation manuelle reste possible depuis le menu du navigateur ou « Partager → Sur l'écran d'accueil » sur iOS.
+- Le schéma `shortcuts://` n'est jamais ouvert par `window.location.href` sur un navigateur non iOS : cela provoquerait un téléchargement de fichier ou une erreur « schéma non pris en charge ». Sur desktop/Android, l'URL est simplement copiée dans le presse-papiers avec un message ; sur iPhone, le raccourci s'exécute normalement.
+
 ## 4. Sécurité des données
 
 - Rôles `admin` / `user` : gérés dans la collection `users` (voir `firestore.rules`). Un compte peut créer son propre profil avec `role: 'user'` uniquement ; la promotion en `admin` est réservée aux admins existants.

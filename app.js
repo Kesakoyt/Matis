@@ -122,6 +122,17 @@ function hideBoot() {
   if (boot) boot.classList.add('hidden');
 }
 
+/* ------------------------- PWA : aucun téléchargement imposé par le navigateur ------------------------- */
+function suppressBrowserInstallPrompts() {
+  // Bloque la bannière automatique « Installer / Télécharger » de Chrome/Edge.
+  // Le manifeste, le Service Worker et le mode standalone restent actifs :
+  // Matis demeure une PWA, installable manuellement via le menu du navigateur
+  // ou « Partager > Sur l'écran d'accueil » sur iOS.
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+  });
+}
+
 function toast(message) {
   const region = $('toasts');
   if (!region) return;
@@ -496,10 +507,40 @@ function buildShortcutUrl(name, input) {
   if (input) url += '&input=' + encodeURIComponent(input);
   return url;
 }
+
+function isIOSDevice() {
+  return /iP(hone|ad|od)/.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+}
+
+async function copyToClipboard(text) {
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch (e) { /* ignore */ }
+  return false;
+}
+
+// Sur un navigateur de bureau / Android, navigateur vers `shortcuts://`
+// déclenche un téléchargement de fichier ou une erreur « schéma inconnu ».
+// On n'ouvre ce schéma QUE sur iOS ; ailleurs on copie simplement l'URL.
+async function launchShortcutScheme(url, label) {
+  if (!isIOSDevice()) {
+    const copied = await copyToClipboard(url);
+    toast('Raccourci iOS « ' + (label || 'Shortcuts') + ' » : ' +
+      (copied ? 'URL copiée, à coller sur iPhone.' : 'à exécuter depuis un iPhone.'));
+    return false;
+  }
+  window.location.href = url;
+  return true;
+}
+
 function bindAssist() {
   const btn = $('assist-run');
   if (!btn) return;
-  btn.addEventListener('click', () => {
+  btn.addEventListener('click', async () => {
     if (state.role !== 'admin') { toast('Accès réservé aux administrateurs.'); return; }
     const name = $('assist-shortcut').value.trim();
     const input = $('assist-input').value.trim();
@@ -507,10 +548,7 @@ function bindAssist() {
     const url = buildShortcutUrl(name, input);
     $('assist-url').textContent = url;
     logEvent('assist_launch', { shortcut: name, input: input });
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(url).catch(() => {});
-    }
-    window.location.href = url;
+    await launchShortcutScheme(url, name);
   });
 
   const typeSelect = $('cmd-type');
@@ -618,14 +656,7 @@ async function executeCommand(command) {
     if (command.type === 'shortcut') {
       const url = buildShortcutUrl(command.shortcutName, command.input);
       logEvent('command_received', { id: command.id, type: 'shortcut' });
-      if (/iP(hone|ad|od)/.test(navigator.userAgent)) {
-        window.location.href = url;
-      } else if (navigator.clipboard && navigator.clipboard.writeText) {
-        await navigator.clipboard.writeText(url);
-        toast('Commande reçue : ' + (command.shortcutName || 'Shortcuts') + ' (URL copiée pour iPhone).');
-      } else {
-        toast('Commande reçue : ' + url);
-      }
+      await launchShortcutScheme(url, command.shortcutName);
     } else if (command.type === 'message') {
       toast(command.message || 'Message de l’administration');
       logEvent('command_received', { id: command.id, type: 'message' });
@@ -980,6 +1011,7 @@ ensureIconDatalist();
       navigator.serviceWorker.register('./service-worker.js').catch(err => console.warn('SW', err));
     }
     bindTheme();
+    suppressBrowserInstallPrompts();
     showView('dashboard');
     bindNav();
     bindAssist();
