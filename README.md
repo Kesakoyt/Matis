@@ -1,6 +1,8 @@
 # Matis — PWA (GitHub Pages + Firebase)
 
-Espace utilisateur (notifications plein écran, tutoriels vidéos externes, assistance Shortcuts iOS, rédacteur d'email) + espace administrateur (maintenance/incidents, éditeur de notifications, CRUD tutoriels, gestion des utilisateurs, analytics avec Chart.js).
+Espace utilisateur (notifications plein écran, tutoriels vidéos externes, rédacteur d'email) + espace administrateur (maintenance/incidents, éditeur de notifications, CRUD tutoriels, gestion des utilisateurs et ajout d'admins, assistance & envoi de commandes aux appareils, analytics avec Chart.js).
+
+L'assistance (diagnostic iOS Shortcuts et envoi de commandes) est **exclusivement accessible depuis le dashboard administrateur** : une promotion en `admin` dans `users/{uid}` débloque immédiatement le dashboard admin sans re-connexion (écoute temps réel du rôle), et une révocation le retire immédiatement.
 
 ## Arborescence
 
@@ -32,6 +34,15 @@ Icônes : uniquement des icônes Fluent d'Icons8, au format `https://img.icons8.
    - `tutorials/{id}` : `{ title, description, category, videoUrl, icon, published }`
    - `analytics/{id}` : `{ type, data, uid, at }`
    - `acknowledgements/{id}` : `{ notificationId, uid, at }`
+   - `commands/{id}` : `{ type: 'shortcut'|'message'|'internal', targetUid: '<uid>'|'all', shortcutName, input, message, view, status: 'pending'|'done'|'failed', createdBy, createdAt, doneAt, doneBy }`
+
+### 1.1. Ajouter un administrateur
+
+1. Le futur admin se connecte une première fois à l'app (Email/Mot de passe) : son document `users/{uid}` est créé automatiquement avec `role: 'user'`.
+2. Dans le dashboard admin → **Utilisateurs & admins**, saisissez son email (ou son UID Firebase) et choisissez le rôle `admin`, puis cliquez sur **Ajouter / modifier le rôle** ; ou utilisez le bouton **Promouvoir admin** sur sa carte.
+3. Le dashboard admin apparaît instantanément chez lui (mise à jour temps réel du document `users/{uid}`). Vous pouvez révoquer l'accès avec **Rétrograder en user** ; vous ne pouvez pas retirer votre propre accès admin.
+
+Seul un compte déjà `admin` peut attribuer le rôle `admin` (`firestore.rules`).
 
 ## 2. Déploiement sur GitHub Pages
 
@@ -51,7 +62,7 @@ Le raccourci s'exécute via le schéma `shortcuts://` :
 shortcuts://run-shortcut?name=[NomDuRaccourci]&input=[Input optionnel]
 ```
 
-Exemple concret (depuis la section « Assistance » de l'app) :
+Exemple concret (depuis la section « Assistance & commandes » du dashboard admin) :
 
 ```
 shortcuts://run-shortcut?name=Diagnostic%20iPhone&input=battery%3D80
@@ -98,10 +109,11 @@ Le Cloud Function écrit le document correspondant dans la collection `incidents
    - *URL* avec l'URL du Cloud Function (`https://<region>-<project>.cloudfunctions.net/logIncident`) et la méthode **POST** + header `Content-Type: application/json`.
 4. Configurez le raccourci pour passer le JSON encodé dans le corps.
 5. Testez avec une entrée vide : `shortcuts://run-shortcut?name=Diagnostic%20iPhone`.
-6. Dans l'app (section Assistance), saisissez le même nom de raccourci et lancez le diagnostic via le bouton « Lancer le diagnostic ».
+6. Dans le dashboard admin (section « Assistance & commandes »), saisissez le même nom de raccourci et lancez le diagnostic via « Lancer le diagnostic », ou envoyez une commande **Raccourci iOS Shortcuts** à un utilisateur / à tous les utilisateurs (exécution temps réel via la collection `commands`).
 
 ## 4. Sécurité des données
 
-- Rôles `admin` / `user` : gérés dans la collection `users` (voir `firestore.rules`).
-- Toutes les écritures applicatives sensibles (notifications, incidents, tutoriels, utilisateurs) sont limitées aux admins selon `firestore.rules`.
+- Rôles `admin` / `user` : gérés dans la collection `users` (voir `firestore.rules`). Un compte peut créer son propre profil avec `role: 'user'` uniquement ; la promotion en `admin` est réservée aux admins existants.
+- L'assistance et l'envoi de commandes sont masqués et bloqués côté UI **et** côté Firestore pour les non-admins (`#view-assist`, `.admin-only`).
+- Toutes les écritures applicatives sensibles (notifications, incidents, tutoriels, commandes, promotion de rôles) sont limitées aux admins selon `firestore.rules`.
 - Les événements d'usage (`analytics`) sont créés par l'utilisateur authentifié pour lui-même.

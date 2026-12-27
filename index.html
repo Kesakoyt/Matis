@@ -78,7 +78,7 @@
       <div class="auth-points">
         <span class="auth-point"><img class="icon" src="https://img.icons8.com/fluency/200/bell.png" alt=""> Notifications</span>
         <span class="auth-point"><img class="icon" src="https://img.icons8.com/fluency/200/video.png" alt=""> Tutoriels</span>
-        <span class="auth-point"><img class="icon" src="https://img.icons8.com/fluency/200/help.png" alt=""> Assistance</span>
+        <span class="auth-point"><img class="icon" src="https://img.icons8.com/fluency/200/mail.png" alt=""> Messagerie</span>
       </div>
       <p class="auth-foot">© Matis · Portail sécurisé</p>
     </main>
@@ -94,7 +94,6 @@
             <button class="nav-btn" type="button" data-view="dashboard"><img class="icon" src="https://img.icons8.com/fluency/200/home.png" alt=""><span>Accueil</span></button>
             <button class="nav-btn" type="button" data-view="notifications"><img class="icon" src="https://img.icons8.com/fluency/200/bell.png" alt=""><span>Notifications</span></button>
             <button class="nav-btn" type="button" data-view="tutorials"><img class="icon" src="https://img.icons8.com/fluency/200/video.png" alt=""><span>Tutoriels</span></button>
-            <button class="nav-btn" type="button" data-view="assist"><img class="icon" src="https://img.icons8.com/fluency/200/help.png" alt=""><span>Assistance</span></button>
             <button class="nav-btn" type="button" data-view="mail"><img class="icon" src="https://img.icons8.com/fluency/200/mail.png" alt=""><span>Rédacteur d'email</span></button>
           </div>
         </div>
@@ -104,7 +103,8 @@
             <button class="nav-btn admin-only" type="button" data-view="maintenance"><img class="icon" src="https://img.icons8.com/fluency/200/settings.png" alt=""><span>Maintenance</span></button>
             <button class="nav-btn admin-only" type="button" data-view="notif-admin"><img class="icon" src="https://img.icons8.com/fluency/200/bell.png" alt=""><span>Notifications admin</span></button>
             <button class="nav-btn admin-only" type="button" data-view="tutorials-admin"><img class="icon" src="https://img.icons8.com/fluency/200/edit.png" alt=""><span>Tutoriels admin</span></button>
-            <button class="nav-btn admin-only" type="button" data-view="users"><img class="icon" src="https://img.icons8.com/fluency/200/group.png" alt=""><span>Utilisateurs</span></button>
+            <button class="nav-btn admin-only" type="button" data-view="users"><img class="icon" src="https://img.icons8.com/fluency/200/group.png" alt=""><span>Utilisateurs & admins</span></button>
+            <button class="nav-btn admin-only" type="button" data-view="assist"><img class="icon" src="https://img.icons8.com/fluency/200/help.png" alt=""><span>Assistance & commandes</span></button>
             <button class="nav-btn admin-only" type="button" data-view="analytics"><img class="icon" src="https://img.icons8.com/fluency/200/list.png" alt=""><span>Analytics</span></button>
           </div>
         </div>
@@ -144,21 +144,21 @@
         <section id="view-dashboard" class="view active">
           <div class="view-head"><div><p class="eyebrow">Portail Matis</p><h1>Accueil</h1><p class="view-sub">Votre espace de travail, vos outils et vos services réunis au même endroit.</p></div></div>
           <div class="dashboard-section">
-            <div class="section-head"><h2>Raccourcis</h2><span class="section-count">4</span></div>
+            <div class="section-head"><h2>Raccourcis</h2><span class="section-count">3</span></div>
             <div class="tile-grid">
               <button class="tile tile--builtin" type="button" data-view="notifications"><span class="tile-icon"><img class="icon" src="https://img.icons8.com/fluency/200/bell.png" alt=""></span><span class="tile-text"><strong class="tile-title">Notifications</strong><span class="tile-desc">Alertes plein écran au démarrage</span></span><img class="icon tile-open" src="https://img.icons8.com/fluency/200/chevron-right.png" alt=""></button>
               <button class="tile tile--builtin" type="button" data-view="tutorials"><span class="tile-icon"><img class="icon" src="https://img.icons8.com/fluency/200/video.png" alt=""></span><span class="tile-text"><strong class="tile-title">Tutoriels</strong><span class="tile-desc">Bibliothèque vidéo catégorisée</span></span><img class="icon tile-open" src="https://img.icons8.com/fluency/200/chevron-right.png" alt=""></button>
-              <button class="tile tile--builtin" type="button" data-view="assist"><span class="tile-icon"><img class="icon" src="https://img.icons8.com/fluency/200/help.png" alt=""></span><span class="tile-text"><strong class="tile-title">Assistance</strong><span class="tile-desc">Diagnostic iPhone via Shortcuts</span></span><img class="icon tile-open" src="https://img.icons8.com/fluency/200/chevron-right.png" alt=""></button>
               <button class="tile tile--builtin" type="button" data-view="mail"><span class="tile-icon"><img class="icon" src="https://img.icons8.com/fluency/200/mail.png" alt=""></span><span class="tile-text"><strong class="tile-title">Rédacteur d'email</strong><span class="tile-desc">Ouvrir le client mail natif</span></span><img class="icon tile-open" src="https://img.icons8.com/fluency/200/chevron-right.png" alt=""></button>
             </div>
           </div>
           <div class="dashboard-section admin-only">
-            <div class="section-head"><h2>Administration</h2><span class="section-count">5</span></div>
+            <div class="section-head"><h2>Administration</h2><span class="section-count">6</span></div>
             <div class="tile-grid">
               <button class="tile admin-only" type="button" data-view="maintenance"><span class="tile-icon"><img class="icon" src="https://img.icons8.com/fluency/200/settings.png" alt=""></span><span class="tile-text"><strong class="tile-title">Maintenance</strong><span class="tile-desc">Console d'incidents en temps réel</span></span><img class="icon tile-open" src="https://img.icons8.com/fluency/200/chevron-right.png" alt=""></button>
               <button class="tile admin-only" type="button" data-view="notif-admin"><span class="tile-icon"><img class="icon" src="https://img.icons8.com/fluency/200/bell.png" alt=""></span><span class="tile-text"><strong class="tile-title">Notifications admin</strong><span class="tile-desc">Publier une alerte plein écran</span></span><img class="icon tile-open" src="https://img.icons8.com/fluency/200/chevron-right.png" alt=""></button>
               <button class="tile admin-only" type="button" data-view="tutorials-admin"><span class="tile-icon"><img class="icon" src="https://img.icons8.com/fluency/200/edit.png" alt=""></span><span class="tile-text"><strong class="tile-title">Tutoriels admin</strong><span class="tile-desc">Gérer la bibliothèque vidéo</span></span><img class="icon tile-open" src="https://img.icons8.com/fluency/200/chevron-right.png" alt=""></button>
-              <button class="tile admin-only" type="button" data-view="users"><span class="tile-icon"><img class="icon" src="https://img.icons8.com/fluency/200/group.png" alt=""></span><span class="tile-text"><strong class="tile-title">Utilisateurs</strong><span class="tile-desc">Comptes et rôles</span></span><img class="icon tile-open" src="https://img.icons8.com/fluency/200/chevron-right.png" alt=""></button>
+              <button class="tile admin-only" type="button" data-view="users"><span class="tile-icon"><img class="icon" src="https://img.icons8.com/fluency/200/group.png" alt=""></span><span class="tile-text"><strong class="tile-title">Utilisateurs & admins</strong><span class="tile-desc">Ajouter des admins et gérer les rôles</span></span><img class="icon tile-open" src="https://img.icons8.com/fluency/200/chevron-right.png" alt=""></button>
+              <button class="tile admin-only" type="button" data-view="assist"><span class="tile-icon"><img class="icon" src="https://img.icons8.com/fluency/200/help.png" alt=""></span><span class="tile-text"><strong class="tile-title">Assistance & commandes</strong><span class="tile-desc">Envoyer des commandes aux appareils</span></span><img class="icon tile-open" src="https://img.icons8.com/fluency/200/chevron-right.png" alt=""></button>
               <button class="tile admin-only" type="button" data-view="analytics"><span class="tile-icon"><img class="icon" src="https://img.icons8.com/fluency/200/list.png" alt=""></span><span class="tile-text"><strong class="tile-title">Analytics</strong><span class="tile-desc">Statistiques d'utilisation</span></span><img class="icon tile-open" src="https://img.icons8.com/fluency/200/chevron-right.png" alt=""></button>
             </div>
           </div>
@@ -174,10 +174,24 @@
           <div id="tutorials-list" class="card-list"></div>
         </section>
 
-        <section id="view-assist" class="view">
-          <div class="view-head"><div><p class="eyebrow">Support</p><h1>Assistance à distance</h1><p class="view-sub">Diagnostic iPhone via iOS Shortcuts</p></div></div>
+        <section id="view-assist" class="view admin-only">
+          <div class="view-head"><div><p class="eyebrow">Administration</p><h1>Assistance & commandes</h1><p class="view-sub">Envoyer des commandes aux appareils et lancer un diagnostic iOS Shortcuts (accès admin uniquement).</p></div></div>
           <div class="panel glass form-panel">
-            <p class="muted">Exécutez un raccourci iOS Shortcuts pour lancer un diagnostic.</p>
+            <h2 class="card-title">Envoyer une commande</h2>
+            <p class="card-subtitle">La commande est enregistrée dans Firestore et exécutée par l'appareil cible en temps réel.</p>
+            <div class="field"><label class="field-label" for="cmd-target">Appareil cible</label><select id="cmd-target" class="input"><option value="all">Tous les utilisateurs</option></select></div>
+            <div class="field"><label class="field-label" for="cmd-type">Type de commande</label><select id="cmd-type" class="input"><option value="shortcut">Raccourci iOS Shortcuts</option><option value="message">Message à afficher</option><option value="internal">Ouvrir une section</option></select></div>
+            <div class="field" data-cmd-for="shortcut"><label class="field-label" for="cmd-shortcut">Nom du raccourci</label><input id="cmd-shortcut" class="input" placeholder="ex: Diagnostic iPhone"></div>
+            <div class="field" data-cmd-for="shortcut"><label class="field-label" for="cmd-input">Input du raccourci (optionnel)</label><input id="cmd-input" class="input" placeholder="ex: battery=80"></div>
+            <div class="field" data-cmd-for="message"><label class="field-label" for="cmd-message">Message</label><textarea id="cmd-message" class="input textarea" placeholder="Message affiché sur l'appareil cible"></textarea></div>
+            <div class="field" data-cmd-for="internal"><label class="field-label" for="cmd-view">Section à ouvrir</label><select id="cmd-view" class="input"><option value="notifications">Notifications</option><option value="tutorials">Tutoriels</option><option value="mail">Rédacteur d'email</option><option value="dashboard">Accueil</option></select></div>
+            <div class="view-actions"><button id="cmd-send" class="btn btn-primary">Envoyer la commande</button></div>
+          </div>
+          <div class="section-head" style="margin-top:26px"><h2>Commandes envoyées</h2></div>
+          <div id="commands-list" class="table-wrap panel glass"></div>
+          <div class="section-head" style="margin-top:26px"><h2>Diagnostic direct (cet appareil)</h2></div>
+          <div class="panel glass form-panel">
+            <p class="muted">Exécutez un raccourci iOS Shortcuts directement depuis cet appareil admin.</p>
             <div class="field"><label class="field-label" for="assist-shortcut">Raccourci (nom dans le raccourci iOS)</label><input id="assist-shortcut" class="input" placeholder="ex: Diagnostic iPhone"></div>
             <div class="field"><label class="field-label" for="assist-input">Input (optionnel)</label><input id="assist-input" class="input" placeholder="ex: battery=80"></div>
             <div class="view-actions"><button id="assist-run" class="btn btn-primary">Lancer le diagnostic</button></div>
@@ -236,13 +250,16 @@
         </section>
 
         <section id="view-users" class="view admin-only">
-          <div class="view-head"><div><p class="eyebrow">Administration</p><h1>Gestion des utilisateurs</h1><p class="view-sub">Comptes et rôles</p></div></div>
+          <div class="view-head"><div><p class="eyebrow">Administration</p><h1>Utilisateurs & admins</h1><p class="view-sub">Ajouter des administrateurs, promouvoir un compte ou retirer un accès admin.</p></div></div>
           <div id="users-list" class="card-list"></div>
           <div class="panel glass form-panel">
-            <div class="field"><label class="field-label" for="user-uid">UID</label><input id="user-uid" class="input"></div>
-            <div class="field"><label class="field-label" for="user-email">Email</label><input id="user-email" class="input"></div>
-            <div class="field"><label class="field-label" for="user-role">Rôle</label><select id="user-role" class="input"><option value="user">user</option><option value="admin">admin</option></select></div>
-            <div class="view-actions"><button id="user-save" class="btn">Ajouter / modifier</button></div>
+            <h2 class="card-title">Ajouter ou promouvoir un compte</h2>
+            <p class="card-subtitle">Saisissez l'email du compte Firebase Auth (l'UID est résolu automatiquement s'il est laissé vide). Un compte doit s'être connecté au moins une fois pour être trouvable par email.</p>
+            <div class="field"><label class="field-label" for="user-uid">UID Firebase (optionnel)</label><input id="user-uid" class="input" placeholder="laissé vide pour rechercher par email"></div>
+            <div class="field"><label class="field-label" for="user-email">Email du compte</label><input id="user-email" class="input" type="email" placeholder="admin@exemple.com"></div>
+            <div class="field"><label class="field-label" for="user-role">Rôle à attribuer</label><select id="user-role" class="input"><option value="admin">admin</option><option value="user">user</option></select></div>
+            <div class="view-actions"><button id="user-save" class="btn btn-primary">Ajouter / modifier le rôle</button></div>
+            <p id="user-hint" class="field-hint"></p>
           </div>
         </section>
 
@@ -260,7 +277,7 @@
     <button class="mobile-nav-link" data-view="dashboard"><img class="icon" src="https://img.icons8.com/fluency/200/home.png" alt=""><span>Accueil</span></button>
     <button class="mobile-nav-link" data-view="notifications"><img class="icon" src="https://img.icons8.com/fluency/200/bell.png" alt=""><span>Alertes</span></button>
     <button class="mobile-nav-link" data-view="tutorials"><img class="icon" src="https://img.icons8.com/fluency/200/video.png" alt=""><span>Tutoriels</span></button>
-    <button class="mobile-nav-link" data-view="assist"><img class="icon" src="https://img.icons8.com/fluency/200/help.png" alt=""><span>Aide</span></button>
+    <button class="mobile-nav-link" type="button" data-view="mail"><img class="icon" src="https://img.icons8.com/fluency/200/mail.png" alt=""><span>Email</span></button>
   </nav>
 </div>
 

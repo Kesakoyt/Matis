@@ -25,17 +25,31 @@ service cloud.firestore {
       return isSignedIn() && request.auth.uid == uid;
     }
 
+    // Un compte peut se créer lui-même avec le rôle 'user' uniquement,
+    // à condition que l'email corresponde à celui de Firebase Auth.
+    // La promotion en 'admin' est TOUJOURS réservée à un admin existant.
+    function isSelfRegistration(userId) {
+      return isSelf(userId) &&
+        request.resource.data.role == 'user' &&
+        request.resource.data.email == request.auth.token.email;
+    }
+
     // ---------- users ----------
-    // Lecture autorisée pour tout utilisateur authentifié.
-    // Création réservée aux admins (un nouveau compte doit être
-    // provisionné par un admin, sinon le rôle ne peut pas être défini).
-    // Modification/suppression limitées à l'utilisateur lui-même,
-    // ou par un admin (y compris le changement de rôle).
+    // Lecture autorisée pour tout utilisateur authentifié (nécessaire
+    // pour résoudre le rôle et les cibles de commandes).
+    // Un utilisateur peut mettre à jour son propre profil sans changer
+    // son rôle ni son email ; un admin peut tout modifier, notamment
+    // promouvoir / révoquer d'autres admins.
     match /users/{userId} {
       allow read: if isSignedIn();
-      allow create: if isAdmin();
-      allow update: if isSelf(userId) || isAdmin();
-      allow delete: if isSelf(userId) || isAdmin();
+      allow create: if isAdmin() || isSelfRegistration(userId);
+      allow update: if isAdmin() || (
+        isSelf(userId) &&
+        request.resource.data.role == resource.data.role &&
+        request.resource.data.role == 'user' &&
+        request.resource.data.email == resource.data.email
+      );
+      allow delete: if isAdmin();
     }
 
     // ---------- notifications (plein écran au démarrage) ----------
@@ -86,6 +100,24 @@ service cloud.firestore {
       allow create: if isSignedIn() && request.resource.data.uid == request.auth.uid;
       allow read: if isAdmin() ||
         (isSignedIn() && request.resource.data.uid == request.auth.uid);
+    }
+
+    // ---------- commands (envoi de commandes par les admins) ----------
+    // Création / modification / suppression réservées aux admins.
+    // Lecture : admin, ou destinataire de la commande (y compris
+    // les commandes diffusées à tous avec targetUid == 'all').
+    // Le destinataire peut uniquement passer le statut à 'done'
+    // (ou 'failed') pour acquitter l'exécution.
+    match /commands/{commandId} {
+      allow read: if isSignedIn() &&
+        (isAdmin() || resource.data.targetUid == request.auth.uid || resource.data.targetUid == 'all');
+      allow create, delete: if isAdmin();
+      allow update: if isAdmin() || (
+        isSignedIn() &&
+        resource.data.targetUid == request.auth.uid &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'doneAt', 'doneBy']) &&
+        request.resource.data.status in ['done', 'failed']
+      );
     }
   }
 }

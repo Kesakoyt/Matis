@@ -13,8 +13,15 @@ const state = {
   user: null,
   profile: null,
   role: null,
+  currentView: 'dashboard',
   splashShown: false
 };
+
+let ownRoleUnsub = null;
+let commandsUnsub = null;
+let adminUnsubs = [];
+const processedCommands = new Set();
+const knownEmails = {};
 
 /* ------------------------- Helpers DOM ------------------------- */
 function $(id) { return document.getElementById(id); }
@@ -85,9 +92,16 @@ function showMain() {
 }
 
 function showView(name) {
-  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
   const v = document.getElementById('view-' + name);
-  if (v) v.classList.add('active');
+  if (v && v.classList.contains('admin-only') && state.role !== 'admin') {
+    toast('Accès réservé aux administrateurs.');
+    logEvent('access_denied', { view: name });
+    name = 'dashboard';
+  }
+  state.currentView = name;
+  document.querySelectorAll('.view').forEach(view => view.classList.remove('active'));
+  const target = document.getElementById('view-' + name);
+  if (target) target.classList.add('active');
   document.querySelectorAll('[data-view]').forEach(b => {
     const isCurrent = b.dataset.view === name;
     if (b.classList.contains('nav-btn')) b.classList.toggle('active', isCurrent);
@@ -149,51 +163,110 @@ function bindTheme() {
 }
 
 /* ------------------------- Connexion / Déconnexion ------------------------- */
+function renderUserIdentity() {
+  const email = (state.profile && state.profile.email) || (state.user && state.user.email) || '';
+  const displayName = email.split('@')[0];
+  const initial = email.charAt(0).toUpperCase() || '?';
+  $('auth-error').textContent = '';
+  $('auth-error').classList.add('hidden');
+  $('user-chip').textContent = displayName;
+  const rb = $('role-badge');
+  if (rb) {
+    rb.textContent = state.role === 'admin' ? 'Administrateur' : 'Utilisateur';
+    rb.className = state.role === 'admin' ? 'badge badge--success' : 'badge';
+  }
+  const avatar = $('user-avatar');
+  if (avatar) avatar.textContent = initial;
+  const menuAvatar = $('user-menu-avatar');
+  if (menuAvatar) menuAvatar.textContent = initial;
+  const menuName = $('user-menu-name');
+  if (menuName) menuName.textContent = displayName;
+  const menuEmail = $('user-menu-email');
+  if (menuEmail) menuEmail.textContent = email;
+}
+
+function cleanupSession() {
+  if (ownRoleUnsub) { ownRoleUnsub(); ownRoleUnsub = null; }
+  if (commandsUnsub) { commandsUnsub(); commandsUnsub = null; }
+  stopAdminListeners();
+  processedCommands.clear();
+}
+
+function stopAdminListeners() {
+  adminUnsubs.forEach(fn => { try { fn(); } catch (e) { /* ignore */ } });
+  adminUnsubs = [];
+}
+
+function startAdminListeners() {
+  if (adminUnsubs.length) return;
+  adminUnsubs = [
+    loadIncidents(),
+    loadUsers(),
+    loadAnalytics(),
+    loadTutorialsAdmin(),
+    loadCommandsHistory()
+  ].filter(Boolean);
+}
+
+function watchOwnRole(uid) {
+  if (ownRoleUnsub) ownRoleUnsub();
+  const prevRole = state.role;
+  ownRoleUnsub = window.__matis.db.collection('users').doc(uid).onSnapshot(snap => {
+    const data = snap.exists ? snap.data() : null;
+    state.profile = data || state.profile || { email: state.user.email, role: 'user' };
+    state.role = data && data.role === 'admin' ? 'admin' : 'user';
+    renderUserIdentity();
+    refreshNavVisibility();
+    if (state.role === 'admin') {
+      startAdminListeners();
+    } else {
+      stopAdminListeners();
+      const current = document.getElementById('view-' + state.currentView);
+      if (current && current.classList.contains('admin-only')) showView('dashboard');
+    }
+    if (prevRole && prevRole !== state.role) {
+      toast(state.role === 'admin' ? 'Accès administrateur activé.' : 'Accès administrateur retiré.');
+    }
+  }, err => console.warn('watchOwnRole', err));
+}
+
 async function handleAuthState(user) {
   if (!user) {
+    cleanupSession();
+    state.user = null;
+    state.role = null;
+    state.profile = null;
     showAuth();
     return;
   }
   try {
     const { db } = window.__matis;
-    const snap = await db.collection('users').doc(user.uid).get();
+    cleanupSession();
     state.user = user;
-    state.profile = snap.exists ? snap.data() : { email: user.email, role: 'user' };
-    state.role = state.profile.role || 'user';
-    const email = state.profile.email || user.email || '';
-    const displayName = email.split('@')[0];
-    $('auth-error').textContent = '';
-    $('auth-error').classList.add('hidden');
-    $('user-chip').textContent = displayName;
-    const rb = $('role-badge');
-    if (rb) {
-      rb.textContent = state.role === 'admin' ? 'Administrateur' : 'Utilisateur';
-      rb.className = state.role === 'admin' ? 'badge badge--success' : 'badge';
+    const ref = db.collection('users').doc(user.uid);
+    const snap = await ref.get();
+    if (!snap.exists) {
+      // Profil minimal créé à la première connexion ; seul un admin peut
+      // attribuer le rôle 'admin' (voir firestore.rules).
+      await ref.set({ email: user.email || '', role: 'user', createdAt: new Date().toISOString() });
     }
-    const initial = email.charAt(0).toUpperCase() || '?';
-    const avatar = $('user-avatar');
-    if (avatar) avatar.textContent = initial;
-    const menuAvatar = $('user-menu-avatar');
-    if (menuAvatar) menuAvatar.textContent = initial;
-    const menuName = $('user-menu-name');
-    if (menuName) menuName.textContent = displayName;
-    const menuEmail = $('user-menu-email');
-    if (menuEmail) menuEmail.textContent = email;
+    state.profile = snap.exists ? snap.data() : { email: user.email, role: 'user' };
+    state.role = state.profile.role === 'admin' ? 'admin' : 'user';
+    renderUserIdentity();
     showMain();
     bindNav();
     refreshNavVisibility();
     logEvent('login', { email: state.profile.email || user.email, role: state.role });
+    // Mise à jour temps réel du rôle (promotion / révocation sans re-login)
+    watchOwnRole(user.uid);
+    // Réception des commandes envoyées par les admins
+    watchCommands();
     // splash de notification (une seule fois par chargement de page)
     await checkSplash();
-    // charge les écouteurs temps réel
+    // écouteurs temps réel communs
     loadNotificationsForCurrentUser();
     loadTutorials();
-    if (state.role === 'admin') {
-      loadIncidents();
-      loadUsers();
-      loadAnalytics();
-      loadTutorialsAdmin();
-    }
+    if (state.role === 'admin') startAdminListeners();
   } catch (e) {
     console.error(e);
     showAuth();
@@ -276,7 +349,7 @@ async function acknowledgeNotification(notificationId, uid) {
 /* ------------------------- Liste des notifications (temps réel) ------------------------- */
 function loadNotificationsForCurrentUser() {
   const { db } = window.__matis;
-  db.collection('notifications').where('active', '==', true).onSnapshot(snap => {
+  return db.collection('notifications').where('active', '==', true).onSnapshot(snap => {
     const list = snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(n => matchesTarget(n, state.user ? state.user.uid : null));
     const container = $('notifications-list');
     if (!container) return;
@@ -364,7 +437,7 @@ function videoEmbedUrl(url) {
 
 function loadTutorials() {
   const { db } = window.__matis;
-  db.collection('tutorials').where('published', '==', true).onSnapshot(snap => {
+  return db.collection('tutorials').where('published', '==', true).onSnapshot(snap => {
     const container = $('tutorials-list');
     if (!container) return;
     if (!snap.docs.length) { container.innerHTML = '<p class="muted">Aucun tutoriel publié.</p>'; return; }
@@ -417,7 +490,7 @@ function renderTutorialCard(t) {
   return card;
 }
 
-/* ------------------------- Assistance (Shortcuts iOS) ------------------------- */
+/* ------------------------- Assistance & commandes (admin uniquement) ------------------------- */
 function buildShortcutUrl(name, input) {
   let url = 'shortcuts://run-shortcut?name=' + encodeURIComponent(name || '');
   if (input) url += '&input=' + encodeURIComponent(input);
@@ -427,18 +500,151 @@ function bindAssist() {
   const btn = $('assist-run');
   if (!btn) return;
   btn.addEventListener('click', () => {
+    if (state.role !== 'admin') { toast('Accès réservé aux administrateurs.'); return; }
     const name = $('assist-shortcut').value.trim();
     const input = $('assist-input').value.trim();
     if (!name) { toast('Nom du raccourci requis.'); return; }
     const url = buildShortcutUrl(name, input);
     $('assist-url').textContent = url;
     logEvent('assist_launch', { shortcut: name, input: input });
-    // essayer d'ouvrir le schéma (iOS) et de copier l'URL
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(url).catch(() => {});
     }
     window.location.href = url;
   });
+
+  const typeSelect = $('cmd-type');
+  const updateCommandFields = () => {
+    const type = typeSelect ? typeSelect.value : 'shortcut';
+    document.querySelectorAll('[data-cmd-for]').forEach(field => {
+      field.classList.toggle('hidden', field.dataset.cmdFor !== type);
+    });
+  };
+  if (typeSelect) {
+    typeSelect.addEventListener('change', updateCommandFields);
+    updateCommandFields();
+  }
+
+  const sendBtn = $('cmd-send');
+  if (sendBtn) sendBtn.addEventListener('click', async () => {
+    if (state.role !== 'admin') { toast('Accès réservé aux administrateurs.'); return; }
+    const type = $('cmd-type').value;
+    const targetUid = $('cmd-target').value || 'all';
+    const command = {
+      type,
+      targetUid,
+      status: 'pending',
+      createdBy: state.user.uid,
+      createdAt: new Date().toISOString()
+    };
+    if (type === 'shortcut') {
+      command.shortcutName = $('cmd-shortcut').value.trim();
+      command.input = $('cmd-input').value.trim();
+      if (!command.shortcutName) { toast('Nom du raccourci requis.'); return; }
+    } else if (type === 'message') {
+      command.message = $('cmd-message').value.trim();
+      if (!command.message) { toast('Message requis.'); return; }
+    } else if (type === 'internal') {
+      command.view = $('cmd-view').value;
+    }
+    try {
+      await window.__matis.db.collection('commands').add(command);
+      logEvent('command_sent', { type, targetUid });
+      toast('Commande envoyée à ' + (targetUid === 'all' ? 'tous les utilisateurs' : (knownEmails[targetUid] || targetUid)) + '.');
+      if (type === 'shortcut') $('cmd-input').value = '';
+      if (type === 'message') $('cmd-message').value = '';
+    } catch (e) { toast('Erreur : ' + e.message); }
+  });
+}
+
+function loadCommandsHistory() {
+  const { db } = window.__matis;
+  return db.collection('commands').orderBy('createdAt', 'desc').limit(50).onSnapshot(snap => {
+    const container = $('commands-list');
+    if (!container) return;
+    if (!snap.docs.length) { container.innerHTML = '<p class="muted" style="padding:18px">Aucune commande envoyée.</p>'; return; }
+    const rows = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    const th = ['Cible', 'Type', 'Détail', 'Statut', 'Date', 'Action'];
+    let html = '<table><thead><tr>' + th.map(h => '<th>' + h + '</th>').join('') + '</tr></thead><tbody>';
+    rows.forEach(r => {
+      const target = r.targetUid === 'all' ? 'Tous' : (knownEmails[r.targetUid] || r.targetUid || '—');
+      const detail = r.type === 'shortcut'
+        ? (r.shortcutName || '') + (r.input ? ' · ' + r.input : '')
+        : (r.type === 'message' ? (r.message || '') : (r.view || ''));
+      const statusClass = r.status === 'pending' ? 'badge--accent' : (r.status === 'failed' ? 'badge--danger' : 'badge--success');
+      const when = r.createdAt ? new Date(r.createdAt).toLocaleString('fr-FR') : '—';
+      html += '<tr><td>' + escapeHtml(target) + '</td><td>' + escapeHtml(r.type || '') + '</td><td>' + escapeHtml(detail) +
+        '</td><td><span class="badge ' + statusClass + '">' + escapeHtml(r.status || 'pending') + '</span></td><td>' + escapeHtml(when) +
+        '</td><td><button class="btn btn-sm btn-danger" data-del-cmd="' + escapeHtml(r.id) + '">Supprimer</button></td></tr>';
+    });
+    html += '</tbody></table>';
+    container.innerHTML = html;
+    container.querySelectorAll('[data-del-cmd]').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        if (confirm('Supprimer cette commande ?')) await db.collection('commands').doc(btn.dataset.delCmd).delete();
+      });
+    });
+  }, err => console.warn('loadCommandsHistory', err));
+}
+
+function escapeHtml(value) {
+  return String(value == null ? '' : value)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+function watchCommands() {
+  if (commandsUnsub) commandsUnsub();
+  processedCommands.clear();
+  const uid = state.user.uid;
+  const { db } = window.__matis;
+  commandsUnsub = db.collection('commands')
+    .where('targetUid', 'in', [uid, 'all'])
+    .onSnapshot(snap => {
+      snap.docChanges().forEach(change => {
+        if (change.type !== 'added' && change.type !== 'modified') return;
+        const command = { id: change.doc.id, ...change.doc.data() };
+        if (command.status !== 'pending' || processedCommands.has(command.id)) return;
+        if (command.createdBy === uid) return; // l'expéditeur n'exécute pas sa propre commande
+        processedCommands.add(command.id);
+        executeCommand(command);
+      });
+    }, err => console.warn('watchCommands', err));
+}
+
+async function executeCommand(command) {
+  const { db } = window.__matis;
+  try {
+    if (command.type === 'shortcut') {
+      const url = buildShortcutUrl(command.shortcutName, command.input);
+      logEvent('command_received', { id: command.id, type: 'shortcut' });
+      if (/iP(hone|ad|od)/.test(navigator.userAgent)) {
+        window.location.href = url;
+      } else if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(url);
+        toast('Commande reçue : ' + (command.shortcutName || 'Shortcuts') + ' (URL copiée pour iPhone).');
+      } else {
+        toast('Commande reçue : ' + url);
+      }
+    } else if (command.type === 'message') {
+      toast(command.message || 'Message de l’administration');
+      logEvent('command_received', { id: command.id, type: 'message' });
+    } else if (command.type === 'internal') {
+      showView(command.view || 'dashboard');
+      toast('Commande admin : ouverture de « ' + (command.view || 'dashboard') + ' ».');
+      logEvent('command_received', { id: command.id, type: 'internal' });
+    }
+    if (command.targetUid === state.user.uid) {
+      await db.collection('commands').doc(command.id).update({
+        status: 'done', doneAt: new Date().toISOString(), doneBy: state.user.uid
+      });
+    }
+  } catch (e) {
+    console.warn('executeCommand', e);
+    if (command.targetUid === state.user.uid) {
+      await db.collection('commands').doc(command.id).update({ status: 'failed' }).catch(() => {});
+    }
+  }
 }
 
 /* ------------------------- Rédacteur d'email (mailto) ------------------------- */
@@ -459,7 +665,7 @@ function bindMail() {
 /* ------------------------- Espaces Administrateur ------------------------- */
 function loadIncidents() {
   const { db } = window.__matis;
-  db.collection('incidents').onSnapshot(snap => {
+  return db.collection('incidents').onSnapshot(snap => {
     const container = $('incidents-list');
     if (!container) return;
     if (!snap.docs.length) { container.innerHTML = '<p class="muted">Aucun incident remonté.</p>'; return; }
@@ -504,23 +710,83 @@ function loadIncidents() {
   });
 }
 
+function refreshCommandTargets() {
+  const select = $('cmd-target');
+  if (!select) return;
+  const previous = select.value;
+  select.innerHTML = '<option value="all">Tous les utilisateurs</option>';
+  Object.keys(knownEmails).sort().forEach(uid => {
+    const opt = document.createElement('option');
+    opt.value = uid;
+    opt.textContent = knownEmails[uid];
+    select.appendChild(opt);
+  });
+  if (previous && [...select.options].some(o => o.value === previous)) select.value = previous;
+}
+
+async function setUserRole(uid, role) {
+  if (!state.user || uid === state.user.uid && role !== 'admin') {
+    toast('Vous ne pouvez pas retirer votre propre accès admin.');
+    return;
+  }
+  try {
+    await window.__matis.db.collection('users').doc(uid).update({ role, updatedAt: new Date().toISOString() });
+    logEvent('role_change', { uid, role });
+    toast(role === 'admin' ? 'Compte promu administrateur.' : 'Compte rétrogradé utilisateur.');
+  } catch (e) { toast('Erreur : ' + e.message); }
+}
+
 function loadUsers() {
   const { db } = window.__matis;
-  db.collection('users').onSnapshot(snap => {
+  return db.collection('users').onSnapshot(snap => {
     const container = $('users-list');
+    Object.keys(knownEmails).forEach(k => delete knownEmails[k]);
+    snap.docs.forEach(d => {
+      const data = d.data();
+      knownEmails[d.id] = data.email || d.id;
+    });
+    refreshCommandTargets();
     if (!container) return;
     if (!snap.docs.length) { container.innerHTML = '<p class="muted">Aucun utilisateur.</p>'; return; }
     container.innerHTML = '';
     snap.docs.forEach(d => {
+      const data = d.data();
+      const role = data.role === 'admin' ? 'admin' : 'user';
+      const isSelf = state.user && d.id === state.user.uid;
       const card = document.createElement('div'); card.className = 'card glass';
-      const title = document.createElement('h3'); title.textContent = d.data().email || d.id;
-      const role = document.createElement('p'); role.className = 'muted'; role.textContent = 'Rôle : ' + (d.data().role || 'user');
-      const del = document.createElement('button'); del.className = 'btn btn-sm btn-danger'; del.textContent = 'Supprimer';
-      del.addEventListener('click', async () => { if (confirm("Supprimer l'utilisateur ?")) db.collection('users').doc(d.id).delete(); });
-      card.append(title, role, del);
+      const header = document.createElement('div'); header.className = 'card-header';
+      const img = document.createElement('img'); img.className = 'icon'; img.src = iconUrl('group'); img.alt = '';
+      const headText = document.createElement('div');
+      const title = document.createElement('div'); title.className = 'card-title'; title.textContent = data.email || d.id;
+      const sub = document.createElement('p'); sub.className = 'card-subtitle'; sub.textContent = 'UID : ' + d.id;
+      headText.append(title, sub);
+      header.append(img, headText);
+      const badge = document.createElement('span');
+      badge.className = role === 'admin' ? 'badge badge--success' : 'badge';
+      badge.textContent = role === 'admin' ? 'Administrateur' : 'Utilisateur';
+      const actions = document.createElement('div'); actions.className = 'card-actions';
+      actions.appendChild(badge);
+      if (isSelf) {
+        const selfBadge = document.createElement('span'); selfBadge.className = 'badge badge--accent'; selfBadge.textContent = 'Vous';
+        actions.appendChild(selfBadge);
+      } else {
+        const toggle = document.createElement('button');
+        toggle.className = role === 'admin' ? 'btn btn-sm' : 'btn btn-sm btn-primary';
+        toggle.textContent = role === 'admin' ? 'Rétrograder en user' : 'Promouvoir admin';
+        toggle.addEventListener('click', () => setUserRole(d.id, role === 'admin' ? 'user' : 'admin'));
+        const del = document.createElement('button'); del.className = 'btn btn-sm btn-danger'; del.textContent = 'Supprimer';
+        del.addEventListener('click', async () => {
+          if (confirm("Supprimer ce profil utilisateur ?")) {
+            await db.collection('users').doc(d.id).delete();
+            logEvent('user_delete', { uid: d.id });
+          }
+        });
+        actions.append(toggle, del);
+      }
+      card.append(header, actions);
       container.appendChild(card);
     });
-  });
+  }, err => console.warn('loadUsers', err));
 }
 
 /* ------------------------- Éditeur de notifications (admin) ------------------------- */
@@ -569,7 +835,7 @@ async function saveNotification() {
 /* ------------------------- Gestionnaire de tutoriels (admin) ------------------------- */
 function loadTutorialsAdmin() {
   const { db } = window.__matis;
-  db.collection('tutorials').onSnapshot(snap => {
+  return db.collection('tutorials').onSnapshot(snap => {
     const container = $('tutorials-admin-list');
     if (!container) return;
     if (!snap.docs.length) { container.innerHTML = '<p class="muted">Aucun tutoriel.</p>'; return; }
@@ -607,25 +873,49 @@ function bindTutorialForm() {
 }
 
 /* ------------------------- Gestion des utilisateurs (admin) ------------------------- */
+function setUserHint(message) {
+  const hint = $('user-hint');
+  if (hint) hint.textContent = message || '';
+}
+
 function bindUserForm() {
   const btn = $('user-save');
   if (!btn) return;
   btn.addEventListener('click', async () => {
-    const uid = $('user-uid').value.trim();
-    const email = $('user-email').value.trim();
-    const role = $('user-role').value;
-    if (!uid || !email) { toast('UID et email requis.'); return; }
+    const uidInput = $('user-uid').value.trim();
+    const email = $('user-email').value.trim().toLowerCase();
+    const role = $('user-role').value === 'admin' ? 'admin' : 'user';
+    if (!uidInput && !email) { setUserHint('Saisissez un email ou un UID Firebase.'); return; }
+    if (uidInput && state.user && uidInput === state.user.uid && role !== 'admin') {
+      setUserHint('Vous ne pouvez pas retirer votre propre accès admin.');
+      return;
+    }
     try {
       const { db } = window.__matis;
-      const ref = db.collection('users').doc(uid);
-      const snap = await ref.get();
-      if (snap.exists) {
-        await ref.update({ email, role });
+      let ref;
+      if (uidInput) {
+        ref = db.collection('users').doc(uidInput);
       } else {
-        await ref.set({ email, role, createdAt: new Date().toISOString() });
+        const q = await db.collection('users').where('email', '==', email).limit(1).get();
+        if (!q.empty) {
+          ref = q.docs[0].ref;
+        } else {
+          setUserHint('Aucun profil trouvé pour cet email. Demandez à la personne de se connecter une fois, ou renseignez son UID Firebase (Authentication).');
+          toast('Profil introuvable pour cet email.');
+          return;
+        }
       }
+      const snap = await ref.get();
+      const finalEmail = email || (snap.exists && snap.data().email) || '';
+      await ref.set({ email: finalEmail, role, updatedAt: new Date().toISOString() }, { merge: true });
+      logEvent('role_change', { uid: ref.id, email: finalEmail, role });
       $('user-uid').value = ''; $('user-email').value = '';
-    } catch (e) { toast('Erreur : ' + e.message); }
+      setUserHint(finalEmail + ' est maintenant ' + (role === 'admin' ? 'administrateur' : 'utilisateur') + '. Son dashboard se met à jour en temps réel.');
+      toast(role === 'admin' ? 'Administrateur ajouté : ' + finalEmail : 'Rôle mis à jour.');
+    } catch (e) {
+      setUserHint('Erreur : ' + e.message);
+      toast('Erreur : ' + e.message);
+    }
   });
 }
 
@@ -674,7 +964,7 @@ function renderAnalytics(snap) {
 
 function loadAnalytics() {
   const { db } = window.__matis;
-  db.collection('analytics').onSnapshot(snap => {
+  return db.collection('analytics').onSnapshot(snap => {
     if (!window.Chart) { loadChartJs().then(() => renderAnalytics(snap)); return; }
     renderAnalytics(snap);
   });
