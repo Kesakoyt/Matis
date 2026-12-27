@@ -14,7 +14,11 @@ const state = {
   profile: null,
   role: null,
   currentView: 'dashboard',
-  splashShown: false
+  splashShown: false,
+  adminNotifications: [],
+  incidents: [],
+  openIncident: null,
+  shortcutPresets: []
 };
 
 let ownRoleUnsub = null;
@@ -29,11 +33,17 @@ function $(id) { return document.getElementById(id); }
 function iconUrl(name) { return 'https://img.icons8.com/fluency/200/' + name + '.png'; }
 
 function ensureIconDatalist() {
-  if (document.getElementById('icon-list')) return;
-  const dl = document.createElement('datalist');
-  dl.id = 'icon-list';
-  ICONS.forEach(i => { const o = document.createElement('option'); o.value = i; dl.appendChild(o); });
-  document.body.appendChild(dl);
+  if (!document.getElementById('icon-list')) {
+    const dl = document.createElement('datalist');
+    dl.id = 'icon-list';
+    ICONS.forEach(i => { const o = document.createElement('option'); o.value = i; dl.appendChild(o); });
+    document.body.appendChild(dl);
+  }
+  if (!document.getElementById('user-uid-list')) {
+    const dl = document.createElement('datalist');
+    dl.id = 'user-uid-list';
+    document.body.appendChild(dl);
+  }
 }
 
 /* ------------------------- Chargement Firebase ------------------------- */
@@ -215,6 +225,8 @@ function startAdminListeners() {
     loadUsers(),
     loadAnalytics(),
     loadTutorialsAdmin(),
+    loadAdminNotifications(),
+    loadShortcutPresets(),
     loadCommandsHistory()
   ].filter(Boolean);
 }
@@ -347,9 +359,10 @@ function matchesTarget(n, uid) {
 async function getMatchingNotifications() {
   const { db } = window.__matis;
   const snap = await db.collection('notifications').where('active', '==', true).get();
-  const list = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-  if (state.role === 'admin') return list.filter(n => matchesTarget(n, state.user.uid));
-  return list.filter(n => matchesTarget(n, state.user.uid));
+  // Seules les notifications en mode « démarrage » s'ouvrent en plein écran.
+  // Les notifications sans displayMode (anciennes) restent compatibles.
+  return snap.docs.map(d => ({ id: d.id, ...d.data() }))
+    .filter(n => n.displayMode !== 'inbox' && matchesTarget(n, state.user ? state.user.uid : null));
 }
 
 async function acknowledgeNotification(notificationId, uid) {
@@ -382,6 +395,10 @@ function loadNotificationsForCurrentUser() {
       const target = document.createElement('p'); target.className = 'muted';
       target.textContent = 'Ciblage : ' + (n.target === 'all' ? 'Tous les utilisateurs' : (n.target === 'user' ? 'Utilisateur ' + (n.targetUser || '') : 'Utilisateur ' + n.target));
       const actions = document.createElement('div'); actions.className = 'card-actions';
+      const modeBadge = document.createElement('span');
+      modeBadge.className = 'badge ' + (n.displayMode === 'inbox' ? '' : 'badge--accent');
+      modeBadge.textContent = n.displayMode === 'inbox' ? 'Notifications utilisateur' : 'Au démarrage';
+      actions.appendChild(modeBadge);
       (n.buttons || []).slice(0, 2).forEach(b => {
         const btn = document.createElement('button');
         btn.className = 'btn btn-sm';
@@ -693,66 +710,289 @@ function bindMail() {
   });
 }
 
-/* ------------------------- Espaces Administrateur ------------------------- */
+/* ------------------------- Incidents, historique & diagnostics (admin) ------------------------- */
 function loadIncidents() {
   const { db } = window.__matis;
   return db.collection('incidents').onSnapshot(snap => {
-    const container = $('incidents-list');
-    if (!container) return;
-    if (!snap.docs.length) { container.innerHTML = '<p class="muted">Aucun incident remonté.</p>'; return; }
-    const kpi = $('incidents-summary');
-    if (kpi) {
-      kpi.innerHTML = '';
-      const counts = { 'Ouvert': 0, 'En cours': 0, 'Résolu': 0 };
-      snap.docs.forEach(r => { if (counts[r.status]) counts[r.status]++; });
-      ['Ouvert', 'En cours', 'Résolu'].forEach(s => {
-        const div = document.createElement('div'); div.className = 'kpi';
-        const v = document.createElement('div'); v.className = 'kpi-value'; v.textContent = counts[s];
-        const l = document.createElement('div'); l.className = 'kpi-label'; l.textContent = s;
-        div.append(v, l); kpi.appendChild(div);
-      });
-    }
-    container.innerHTML = '';
-    snap.docs.forEach(r => {
-      const tr = document.createElement('tr');
-      const tdModel = document.createElement('td'); tdModel.textContent = r.model || '—';
-      const tdOs = document.createElement('td'); tdOs.textContent = r.osVersion || r.os || '—';
-      const tdBat = document.createElement('td'); tdBat.textContent = r.battery != null ? r.battery + '%' : '—';
-      const tdStore = document.createElement('td'); tdStore.textContent = r.storageFree || '—';
-      const tdIp = document.createElement('td'); tdIp.textContent = r.ip || '—';
-      const tdShot = document.createElement('td');
-      if (r.screenshot) {
-        if (r.screenshot.startsWith('data:') || r.screenshot.startsWith('http')) {
-          const img = document.createElement('img'); img.src = r.screenshot; img.style.maxWidth = '100px'; img.alt = 'capture';
-          tdShot.appendChild(img);
-        }
-      }
-      const tdStatus = document.createElement('td');
-      const sel = document.createElement('select');
-      STATUSES.forEach(s => { const o = document.createElement('option'); o.value = s; o.textContent = s; if (s === r.status) o.selected = true; sel.appendChild(o); });
-      sel.addEventListener('change', async () => {
-        await window.__matis.db.collection('incidents').doc(r.id).update({ status: sel.value });
-        logEvent('maintenance_status_change', { id: r.id, status: sel.value });
-      });
-      tdStatus.appendChild(sel);
-      tr.append(tdModel, tdOs, tdBat, tdStore, tdIp, tdShot, tdStatus);
-      container.appendChild(tr);
+    state.incidents = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+      .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+    renderIncidents();
+    updateDiagnosticsLock();
+  }, err => console.warn('loadIncidents', err));
+}
+
+function renderIncidents() {
+  const container = $('incidents-list');
+  if (!container) return;
+  const kpi = $('incidents-summary');
+  if (kpi) {
+    kpi.innerHTML = '';
+    const counts = { 'Ouvert': 0, 'En cours': 0, 'Résolu': 0 };
+    state.incidents.forEach(r => { if (counts[r.status]) counts[r.status]++; });
+    ['Ouvert', 'En cours', 'Résolu'].forEach(s => {
+      const div = document.createElement('div'); div.className = 'kpi';
+      const v = document.createElement('div'); v.className = 'kpi-value'; v.textContent = counts[s];
+      const l = document.createElement('div'); l.className = 'kpi-label'; l.textContent = s;
+      div.append(v, l); kpi.appendChild(div);
     });
+  }
+  const q = ($('incident-search') && $('incident-search').value.trim().toLowerCase()) || '';
+  const filter = ($('incident-filter') && $('incident-filter').value) || 'all';
+  const list = state.incidents.filter(r => {
+    if (filter !== 'all' && r.status !== filter) return false;
+    if (!q) return true;
+    return [r.title, r.description, r.app, r.model, r.ip, r.osVersion, r.targetUid, knownEmails[r.targetUid]]
+      .some(v => String(v || '').toLowerCase().includes(q));
+  });
+  container.innerHTML = '';
+  if (!list.length) {
+    const tr = document.createElement('tr');
+    const td = document.createElement('td'); td.colSpan = 10; td.className = 'muted';
+    td.textContent = state.incidents.length ? 'Aucun incident ne correspond au filtre.' : 'Aucun incident remonté ou créé.';
+    tr.appendChild(td); container.appendChild(tr);
+    return;
+  }
+  list.forEach(r => {
+    const tr = document.createElement('tr');
+    const cell = (text) => { const td = document.createElement('td'); td.textContent = text == null || text === '' ? '—' : text; return td; };
+    const tdDate = cell(r.createdAt ? new Date(r.createdAt).toLocaleString('fr-FR') : '—');
+    const tdTitle = document.createElement('td');
+    const strong = document.createElement('div'); strong.className = 'card-title'; strong.textContent = r.title || r.app || 'Incident';
+    tdTitle.appendChild(strong);
+    if (r.description) { const p = document.createElement('div'); p.className = 'muted'; p.textContent = r.description; tdTitle.appendChild(p); }
+    const device = r.model || (r.targetUid === 'all' ? 'Tous les utilisateurs' : (knownEmails[r.targetUid] || r.targetUid));
+    const tdModel = cell(device);
+    const tdOs = cell(r.osVersion || r.os);
+    const tdBat = cell(r.battery != null ? r.battery + '%' : null);
+    const tdStore = cell(r.storageFree);
+    const tdIp = cell(r.ip);
+    const tdShot = document.createElement('td');
+    if (r.screenshot && (r.screenshot.startsWith('data:') || r.screenshot.startsWith('http'))) {
+      const img = document.createElement('img'); img.src = r.screenshot; img.style.maxWidth = '100px'; img.alt = 'capture';
+      tdShot.appendChild(img);
+    } else tdShot.textContent = '—';
+    const tdStatus = document.createElement('td');
+    const sel = document.createElement('select');
+    STATUSES.forEach(s => { const o = document.createElement('option'); o.value = s; o.textContent = s; if (s === r.status) o.selected = true; sel.appendChild(o); });
+    sel.addEventListener('change', async () => {
+      await window.__matis.db.collection('incidents').doc(r.id).update({ status: sel.value });
+      logEvent('maintenance_status_change', { id: r.id, status: sel.value });
+    });
+    tdStatus.appendChild(sel);
+    const tdDel = document.createElement('td');
+    const del = document.createElement('button'); del.className = 'btn btn-sm btn-danger'; del.textContent = 'Supprimer';
+    del.addEventListener('click', async () => {
+      if (confirm('Supprimer cet incident de l\'historique ?')) await window.__matis.db.collection('incidents').doc(r.id).delete();
+    });
+    tdDel.appendChild(del);
+    tr.append(tdDate, tdTitle, tdModel, tdOs, tdBat, tdStore, tdIp, tdShot, tdStatus, tdDel);
+    container.appendChild(tr);
+  });
+}
+
+function updateDiagnosticsLock() {
+  const open = state.incidents.filter(r => r.status !== 'Résolu');
+  state.openIncident = open[0] || null;
+  const locked = $('diagnostics-locked');
+  const panel = $('diagnostics-panel');
+  if (locked) locked.classList.toggle('hidden', !!state.openIncident);
+  if (panel) panel.classList.toggle('hidden', !state.openIncident);
+  renderDiagnosticApps();
+}
+
+function renderDiagnosticApps() {
+  const container = $('diagnostic-apps');
+  if (!container) return;
+  container.innerHTML = '';
+  const presets = state.shortcutPresets || [];
+  if (!presets.length) {
+    const card = document.createElement('div'); card.className = 'card glass';
+    const title = document.createElement('div'); title.className = 'card-title'; title.textContent = 'Aucun preset de diagnostic';
+    const sub = document.createElement('p'); sub.className = 'card-subtitle'; sub.textContent = 'Créez des presets de liens Shortcuts dans « Assistance & commandes » pour les lancer depuis un incident.';
+    const btn = document.createElement('button'); btn.className = 'btn btn-sm btn-primary'; btn.textContent = 'Gérer les presets';
+    btn.addEventListener('click', () => showView('assist'));
+    card.append(title, sub, btn); container.appendChild(card);
+    return;
+  }
+  presets.forEach(p => {
+    const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'tile tile--builtin';
+    const iconWrap = document.createElement('span'); iconWrap.className = 'tile-icon';
+    const img = document.createElement('img'); img.className = 'icon'; img.src = iconUrl(p.icon || 'battery'); img.alt = '';
+    iconWrap.appendChild(img);
+    const text = document.createElement('span'); text.className = 'tile-text';
+    const name = document.createElement('strong'); name.className = 'tile-title'; name.textContent = p.name;
+    const desc = document.createElement('span'); desc.className = 'tile-desc'; desc.textContent = p.description || p.shortcutName;
+    text.append(name, desc);
+    const openIcon = document.createElement('img'); openIcon.className = 'icon tile-open'; openIcon.src = iconUrl('chevron-right'); openIcon.alt = '';
+    btn.append(iconWrap, text, openIcon);
+    btn.addEventListener('click', () => sendShortcutPreset(p, state.openIncident && state.openIncident.targetUid ? state.openIncident.targetUid : 'all'));
+    container.appendChild(btn);
+  });
+}
+
+function bindIncidentForm() {
+  const btn = $('incident-create');
+  if (btn) btn.addEventListener('click', async () => {
+    if (state.role !== 'admin') { toast('Accès réservé aux administrateurs.'); return; }
+    const title = $('inc-title').value.trim();
+    if (!title) { toast('Titre de l\'incident requis.'); return; }
+    const data = {
+      title,
+      description: $('inc-desc').value.trim(),
+      app: $('inc-app').value.trim(),
+      targetUid: $('inc-target').value || 'all',
+      status: 'Ouvert',
+      createdBy: state.user.uid,
+      createdAt: new Date().toISOString()
+    };
+    try {
+      await window.__matis.db.collection('incidents').add(data);
+      $('inc-title').value = ''; $('inc-desc').value = ''; $('inc-app').value = '';
+      logEvent('incident_created', { title, targetUid: data.targetUid });
+      toast('Incident créé : applications de diagnostic débloquées.');
+    } catch (e) { toast('Erreur : ' + e.message); }
+  });
+  const search = $('incident-search');
+  if (search) search.addEventListener('input', renderIncidents);
+  const filter = $('incident-filter');
+  if (filter) filter.addEventListener('change', renderIncidents);
+}
+
+/* ------------------------- Presets Shortcuts (admin) ------------------------- */
+function loadShortcutPresets() {
+  const { db } = window.__matis;
+  return db.collection('shortcutPresets').onSnapshot(snap => {
+    state.shortcutPresets = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+      .sort((a, b) => String(a.name || '').localeCompare(String(b.name || '')));
+    renderPresetList();
+    renderDiagnosticApps();
+    refreshPresetSelect();
+  }, err => console.warn('loadShortcutPresets', err));
+}
+
+function refreshPresetSelect() {
+  const select = $('cmd-preset');
+  if (!select) return;
+  const prev = select.value;
+  select.innerHTML = '<option value="">— Saisie libre —</option>';
+  state.shortcutPresets.forEach(p => {
+    const opt = document.createElement('option'); opt.value = p.id; opt.textContent = p.name;
+    select.appendChild(opt);
+  });
+  if (prev && [...select.options].some(o => o.value === prev)) select.value = prev;
+}
+
+function renderPresetList() {
+  const container = $('presets-list');
+  if (!container) return;
+  container.innerHTML = '';
+  if (!state.shortcutPresets.length) {
+    container.innerHTML = '<p class="muted">Aucun preset enregistré.</p>';
+    return;
+  }
+  state.shortcutPresets.forEach(p => {
+    const url = buildShortcutUrl(p.shortcutName, p.input);
+    const card = document.createElement('div'); card.className = 'card glass';
+    const header = document.createElement('div'); header.className = 'card-header';
+    const img = document.createElement('img'); img.className = 'icon'; img.src = iconUrl(p.icon || 'battery'); img.alt = '';
+    const headText = document.createElement('div');
+    const title = document.createElement('div'); title.className = 'card-title'; title.textContent = p.name;
+    const sub = document.createElement('p'); sub.className = 'card-subtitle'; sub.textContent = p.description || p.shortcutName;
+    headText.append(title, sub); header.append(img, headText);
+    const link = document.createElement('p'); link.className = 'muted'; link.style.wordBreak = 'break-all'; link.textContent = url;
+    const actions = document.createElement('div'); actions.className = 'card-actions';
+    const send = document.createElement('button'); send.className = 'btn btn-sm btn-primary'; send.textContent = 'Envoyer';
+    send.addEventListener('click', () => sendShortcutPreset(p, $('cmd-target').value || 'all'));
+    const copy = document.createElement('button'); copy.className = 'btn btn-sm'; copy.textContent = 'Copier le lien';
+    copy.addEventListener('click', async () => {
+      const ok = await copyToClipboard(url);
+      toast(ok ? 'Lien Shortcuts copié.' : url);
+    });
+    const del = document.createElement('button'); del.className = 'btn btn-sm btn-danger'; del.textContent = 'Supprimer';
+    del.addEventListener('click', async () => {
+      if (confirm('Supprimer ce preset ?')) await window.__matis.db.collection('shortcutPresets').doc(p.id).delete();
+    });
+    actions.append(send, copy, del);
+    card.append(header, link, actions);
+    container.appendChild(card);
+  });
+}
+
+async function sendShortcutPreset(preset, targetUid) {
+  if (state.role !== 'admin') { toast('Accès réservé aux administrateurs.'); return; }
+  try {
+    await window.__matis.db.collection('commands').add({
+      type: 'shortcut',
+      targetUid: targetUid || 'all',
+      shortcutName: preset.shortcutName,
+      input: preset.input || '',
+      status: 'pending',
+      createdBy: state.user.uid,
+      createdAt: new Date().toISOString()
+    });
+    logEvent('preset_command_sent', { preset: preset.name, targetUid: targetUid || 'all' });
+    toast('Diagnostic « ' + preset.name + ' » envoyé à ' +
+      (targetUid === 'all' ? 'tous les utilisateurs' : (knownEmails[targetUid] || targetUid)) + '.');
+  } catch (e) { toast('Erreur : ' + e.message); }
+}
+
+function bindPresetForm() {
+  const saveBtn = $('preset-save');
+  if (saveBtn) saveBtn.addEventListener('click', async () => {
+    if (state.role !== 'admin') { toast('Accès réservé aux administrateurs.'); return; }
+    const data = {
+      name: $('preset-name').value.trim(),
+      shortcutName: $('preset-shortcut').value.trim(),
+      input: $('preset-input').value.trim(),
+      description: $('preset-desc').value.trim(),
+      icon: $('preset-icon').value.trim() || 'battery',
+      createdAt: new Date().toISOString()
+    };
+    if (!data.name || !data.shortcutName) { toast('Nom du preset et nom du raccourci requis.'); return; }
+    try {
+      await window.__matis.db.collection('shortcutPresets').add(data);
+      $('preset-name').value = ''; $('preset-shortcut').value = ''; $('preset-input').value = ''; $('preset-desc').value = '';
+      logEvent('preset_created', { name: data.name });
+      toast('Preset « ' + data.name + ' » enregistré.');
+    } catch (e) { toast('Erreur : ' + e.message); }
+  });
+  const select = $('cmd-preset');
+  if (select) select.addEventListener('change', () => {
+    const p = state.shortcutPresets.find(x => x.id === select.value);
+    if (!p) return;
+    $('cmd-type').value = 'shortcut';
+    $('cmd-type').dispatchEvent(new Event('change'));
+    $('cmd-shortcut').value = p.shortcutName || '';
+    $('cmd-input').value = p.input || '';
+    toast('Preset « ' + p.name + ' » chargé.');
   });
 }
 
 function refreshCommandTargets() {
-  const select = $('cmd-target');
-  if (!select) return;
-  const previous = select.value;
-  select.innerHTML = '<option value="all">Tous les utilisateurs</option>';
-  Object.keys(knownEmails).sort().forEach(uid => {
-    const opt = document.createElement('option');
-    opt.value = uid;
-    opt.textContent = knownEmails[uid];
-    select.appendChild(opt);
+  const uids = Object.keys(knownEmails).sort();
+  ['cmd-target', 'inc-target'].forEach(id => {
+    const select = $(id);
+    if (!select) return;
+    const previous = select.value;
+    select.innerHTML = '<option value="all">Tous les utilisateurs</option>';
+    uids.forEach(uid => {
+      const opt = document.createElement('option');
+      opt.value = uid;
+      opt.textContent = knownEmails[uid];
+      select.appendChild(opt);
+    });
+    if (previous && [...select.options].some(o => o.value === previous)) select.value = previous;
   });
-  if (previous && [...select.options].some(o => o.value === previous)) select.value = previous;
+  const list = $('user-uid-list');
+  if (list) {
+    list.innerHTML = '';
+    uids.forEach(uid => {
+      const opt = document.createElement('option');
+      opt.value = uid;
+      opt.label = knownEmails[uid];
+      list.appendChild(opt);
+    });
+  }
 }
 
 async function setUserRole(uid, role) {
@@ -820,7 +1060,118 @@ function loadUsers() {
   }, err => console.warn('loadUsers', err));
 }
 
-/* ------------------------- Éditeur de notifications (admin) ------------------------- */
+/* ------------------------- Notifications : liste admin + popup ------------------------- */
+function loadAdminNotifications() {
+  const { db } = window.__matis;
+  return db.collection('notifications').onSnapshot(snap => {
+    const docs = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+      .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+    state.adminNotifications = docs;
+    renderAdminNotifications(docs);
+  }, err => console.warn('loadAdminNotifications', err));
+}
+
+function renderAdminNotifications(list) {
+  const container = $('adm-notif-list');
+  if (!container) return;
+  const q = ($('adm-notif-search') && $('adm-notif-search').value.trim().toLowerCase()) || '';
+  const filter = ($('adm-notif-filter') && $('adm-notif-filter').value) || 'all';
+  const filtered = list.filter(n => {
+    const mode = n.displayMode === 'inbox' ? 'inbox' : 'splash';
+    if (filter !== 'all' && mode !== filter) return false;
+    if (!q) return true;
+    return [n.title, n.description, n.targetUser].some(v => String(v || '').toLowerCase().includes(q));
+  });
+  container.innerHTML = '';
+  if (!filtered.length) {
+    container.innerHTML = '<p class="muted">Aucune notification pour ce filtre.</p>';
+    return;
+  }
+  filtered.forEach(n => {
+    const mode = n.displayMode === 'inbox' ? 'inbox' : 'splash';
+    const card = document.createElement('div'); card.className = 'card glass';
+    const header = document.createElement('div'); header.className = 'card-header';
+    const img = document.createElement('img'); img.className = 'icon'; img.src = iconUrl(n.icon || 'home'); img.alt = '';
+    const headText = document.createElement('div');
+    const title = document.createElement('div'); title.className = 'card-title'; title.textContent = n.title || 'Sans titre';
+    const desc = document.createElement('p'); desc.className = 'card-subtitle'; desc.textContent = n.description || '';
+    headText.append(title, desc);
+    header.append(img, headText);
+    const meta = document.createElement('p'); meta.className = 'muted';
+    const target = n.target === 'all' ? 'Tous les utilisateurs' : ('Utilisateur ' + (n.targetUser || n.target || '—'));
+    const when = n.createdAt ? new Date(n.createdAt).toLocaleString('fr-FR') : '—';
+    meta.textContent = 'Ciblage : ' + target + ' · ' + when + ' · ' + (n.buttons || []).length + ' bouton(s)';
+    const actions = document.createElement('div'); actions.className = 'card-actions';
+    const modeBadge = document.createElement('span');
+    modeBadge.className = 'badge ' + (mode === 'splash' ? 'badge--accent' : '');
+    modeBadge.textContent = mode === 'splash' ? 'Au démarrage de la PWA' : 'Notifications utilisateur uniquement';
+    const activeBadge = document.createElement('span');
+    activeBadge.className = 'badge ' + (n.active !== false ? 'badge--success' : '');
+    activeBadge.textContent = n.active !== false ? 'Active' : 'Désactivée';
+    actions.append(modeBadge, activeBadge);
+    const toggle = document.createElement('button');
+    toggle.className = 'btn btn-sm';
+    toggle.textContent = n.active !== false ? 'Désactiver' : 'Réactiver';
+    toggle.addEventListener('click', async () => {
+      await window.__matis.db.collection('notifications').doc(n.id).update({ active: n.active === false });
+      toast(n.active === false ? 'Notification réactivée.' : 'Notification désactivée.');
+    });
+    const edit = document.createElement('button'); edit.className = 'btn btn-sm'; edit.textContent = 'Modifier';
+    edit.addEventListener('click', () => openNotifModal(n));
+    const del = document.createElement('button'); del.className = 'btn btn-sm btn-danger'; del.textContent = 'Supprimer';
+    del.addEventListener('click', async () => {
+      if (confirm('Supprimer cette notification ?')) await window.__matis.db.collection('notifications').doc(n.id).delete();
+    });
+    actions.append(toggle, edit, del);
+    card.append(header, meta, actions);
+    container.appendChild(card);
+  });
+}
+
+function resetNotificationForm() {
+  const ids = ['adm-notif-id', 'adm-notif-icon', 'adm-notif-title', 'adm-notif-desc', 'adm-notif-user',
+    'adm-notif-b1-label', 'adm-notif-b1-target', 'adm-notif-b2-label', 'adm-notif-b2-target'];
+  ids.forEach(id => { if ($(id)) $(id).value = ''; });
+  if ($('adm-notif-mode')) $('adm-notif-mode').value = 'splash';
+  if ($('adm-notif-target')) $('adm-notif-target').value = 'all';
+  ['b1', 'b2'].forEach(p => { if ($('adm-notif-' + p + '-type')) $('adm-notif-' + p + '-type').value = 'internal'; });
+}
+
+function openNotifModal(notif) {
+  resetNotificationForm();
+  const modal = $('notif-modal');
+  if (!modal) return;
+  if (notif) {
+    $('adm-notif-id').value = notif.id || '';
+    $('notif-modal-title').textContent = 'Modifier la notification';
+    $('adm-notif-save').textContent = 'Enregistrer les modifications';
+    $('adm-notif-mode').value = notif.displayMode === 'inbox' ? 'inbox' : 'splash';
+    $('adm-notif-icon').value = notif.icon || '';
+    $('adm-notif-title').value = notif.title || '';
+    $('adm-notif-desc').value = notif.description || '';
+    $('adm-notif-target').value = notif.target === 'user' ? 'user' : 'all';
+    $('adm-notif-user').value = notif.targetUser || '';
+    (notif.buttons || []).slice(0, 2).forEach((b, i) => {
+      const p = 'b' + (i + 1);
+      $('adm-notif-' + p + '-label').value = b.label || '';
+      $('adm-notif-' + p + '-type').value = b.type || 'internal';
+      $('adm-notif-' + p + '-target').value = b.target === 'close' ? '' : (b.target || '');
+    });
+  } else {
+    $('notif-modal-title').textContent = 'Nouvelle notification';
+    $('adm-notif-save').textContent = 'Publier la notification';
+  }
+  modal.classList.remove('hidden');
+  document.body.style.overflow = 'hidden';
+  setTimeout(() => { if ($('adm-notif-title')) $('adm-notif-title').focus(); }, 30);
+}
+
+function closeNotifModal() {
+  const modal = $('notif-modal');
+  if (modal) modal.classList.add('hidden');
+  document.body.style.overflow = '';
+}
+
 function collectNotificationForm() {
   const target = $('adm-notif-target').value;
   const user = target === 'user' ? $('adm-notif-user').value.trim() : null;
@@ -838,6 +1189,7 @@ function collectNotificationForm() {
     title: $('adm-notif-title').value.trim(),
     description: $('adm-notif-desc').value.trim(),
     icon: $('adm-notif-icon').value.trim() || 'home',
+    displayMode: $('adm-notif-mode').value === 'inbox' ? 'inbox' : 'splash',
     target: target,
     targetUser: user,
     buttons: buttons.slice(0, 2)
@@ -849,18 +1201,52 @@ async function saveNotification() {
   if (!n.title) { toast('Titre requis.'); return; }
   if (!n.buttons.length) { toast('Sélectionnez au moins un bouton.'); return; }
   const { db } = window.__matis;
-  await db.collection('notifications').add({
+  const id = $('adm-notif-id').value.trim();
+  const payload = {
     title: n.title,
     description: n.description,
     icon: n.icon,
+    displayMode: n.displayMode,
+    showOnBoot: n.displayMode === 'splash',
     target: n.target,
     targetUser: n.targetUser,
     buttons: n.buttons,
     active: true,
-    createdAt: new Date().toISOString()
+    updatedAt: new Date().toISOString()
+  };
+  try {
+    if (id) {
+      await db.collection('notifications').doc(id).update(payload);
+      toast('Notification mise à jour.');
+    } else {
+      await db.collection('notifications').add(Object.assign({ createdAt: new Date().toISOString() }, payload));
+      toast(n.displayMode === 'splash'
+        ? 'Notification publiée : elle s\'ouvrira au démarrage de la PWA.'
+        : 'Notification publiée : elle apparaîtra uniquement dans les notifications utilisateur.');
+    }
+    logEvent('notification_save', { id: id || 'new', displayMode: n.displayMode });
+    closeNotifModal();
+  } catch (e) { toast('Erreur : ' + e.message); }
+}
+
+function bindNotifAdmin() {
+  const newBtn = $('adm-notif-new');
+  if (newBtn) newBtn.addEventListener('click', () => openNotifModal(null));
+  ['adm-notif-cancel', 'adm-notif-cancel-2'].forEach(id => {
+    const b = $(id); if (b) b.addEventListener('click', closeNotifModal);
   });
-  loadNotificationsForCurrentUser();
-  toast('Notification publiée.');
+  const modal = $('notif-modal');
+  if (modal) modal.addEventListener('click', e => { if (e.target === modal) closeNotifModal(); });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && modal && !modal.classList.contains('hidden')) closeNotifModal();
+  });
+  const saveBtn = $('adm-notif-save');
+  if (saveBtn) saveBtn.addEventListener('click', saveNotification);
+  ['adm-notif-search', 'adm-notif-filter'].forEach(id => {
+    const el = $(id);
+    if (el) el.addEventListener(id === 'adm-notif-search' ? 'input' : 'change',
+      () => renderAdminNotifications(state.adminNotifications || []));
+  });
 }
 
 /* ------------------------- Gestionnaire de tutoriels (admin) ------------------------- */
@@ -1016,12 +1402,13 @@ ensureIconDatalist();
     bindNav();
     bindAssist();
     bindMail();
+    bindNotifAdmin();
+    bindIncidentForm();
+    bindPresetForm();
     const btnUser = $('user-save');
     if (btnUser) bindUserForm();
     const btnTut = $('tut-save');
     if (btnTut) bindTutorialForm();
-    const btnNotif = $('adm-notif-save');
-    if (btnNotif) btnNotif.addEventListener('click', saveNotification);
     const btnAuth = $('auth-submit');
     if (btnAuth) btnAuth.addEventListener('click', signIn);
     window.__matis.auth.onAuthStateChanged(handleAuthState);

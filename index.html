@@ -182,11 +182,26 @@
             <p class="card-subtitle">La commande est enregistrée dans Firestore et exécutée par l'appareil cible en temps réel.</p>
             <div class="field"><label class="field-label" for="cmd-target">Appareil cible</label><select id="cmd-target" class="input"><option value="all">Tous les utilisateurs</option></select></div>
             <div class="field"><label class="field-label" for="cmd-type">Type de commande</label><select id="cmd-type" class="input"><option value="shortcut">Raccourci iOS Shortcuts</option><option value="message">Message à afficher</option><option value="internal">Ouvrir une section</option></select></div>
+            <div class="field" data-cmd-for="shortcut"><label class="field-label" for="cmd-preset">Charger un preset</label><select id="cmd-preset" class="input"><option value="">— Saisie libre —</option></select></div>
             <div class="field" data-cmd-for="shortcut"><label class="field-label" for="cmd-shortcut">Nom du raccourci</label><input id="cmd-shortcut" class="input" placeholder="ex: Diagnostic iPhone"></div>
             <div class="field" data-cmd-for="shortcut"><label class="field-label" for="cmd-input">Input du raccourci (optionnel)</label><input id="cmd-input" class="input" placeholder="ex: battery=80"></div>
             <div class="field" data-cmd-for="message"><label class="field-label" for="cmd-message">Message</label><textarea id="cmd-message" class="input textarea" placeholder="Message affiché sur l'appareil cible"></textarea></div>
             <div class="field" data-cmd-for="internal"><label class="field-label" for="cmd-view">Section à ouvrir</label><select id="cmd-view" class="input"><option value="notifications">Notifications</option><option value="tutorials">Tutoriels</option><option value="mail">Rédacteur d'email</option><option value="dashboard">Accueil</option></select></div>
             <div class="view-actions"><button id="cmd-send" class="btn btn-primary">Envoyer la commande</button></div>
+          </div>
+          <div class="section-head" style="margin-top:26px"><h2>Presets de liens Shortcuts</h2></div>
+          <div id="presets-list" class="tile-grid"></div>
+          <div class="panel glass form-panel" style="margin-top:12px;max-width:none">
+            <h2 class="card-title">Ajouter un preset</h2>
+            <p class="card-subtitle">Un preset est un raccourci iOS enregistré, réutilisable en un clic depuis l'assistance et les applications de diagnostic (après création d'un incident).</p>
+            <div class="incident-form-grid">
+              <div class="field"><label class="field-label" for="preset-name">Nom du preset</label><input id="preset-name" class="input" placeholder="ex: Diagnostic batterie"></div>
+              <div class="field"><label class="field-label" for="preset-shortcut">Nom du raccourci iOS</label><input id="preset-shortcut" class="input" placeholder="ex: Diagnostic iPhone"></div>
+              <div class="field"><label class="field-label" for="preset-input">Input (optionnel)</label><input id="preset-input" class="input" placeholder="ex: battery=80"></div>
+              <div class="field"><label class="field-label" for="preset-icon">Icône</label><input id="preset-icon" class="input" list="icon-list" value="battery"></div>
+            </div>
+            <div class="field"><label class="field-label" for="preset-desc">Description</label><input id="preset-desc" class="input" placeholder="Ce que fait ce diagnostic"></div>
+            <div class="view-actions"><button id="preset-save" class="btn btn-primary" type="button">Enregistrer le preset</button></div>
           </div>
           <div class="section-head" style="margin-top:26px"><h2>Commandes envoyées</h2></div>
           <div id="commands-list" class="table-wrap panel glass"></div>
@@ -212,29 +227,51 @@
 
         <!-- ===== Espace Administrateur ===== -->
         <section id="view-maintenance" class="view admin-only">
-          <div class="view-head"><div><p class="eyebrow">Administration</p><h1>Maintenance & incidents</h1><p class="view-sub">Supervision des diagnostics en temps réel</p></div></div>
+          <div class="view-head">
+            <div><p class="eyebrow">Administration</p><h1>Maintenance & incidents</h1><p class="view-sub">Créez un incident pour débloquer les applications de diagnostic, puis suivez tout l'historique.</p></div>
+          </div>
           <div id="incidents-summary" class="kpi-row"></div>
-          <div class="panel glass table-panel"><div id="incidents-list" class="table-wrap"></div></div>
+
+          <div class="panel glass form-panel" style="max-width:none;margin-top:20px">
+            <h2 class="card-title">Ouvrir un incident de diagnostic</h2>
+            <p class="card-subtitle">Obligatoire pour accéder aux applications de diagnostic ci-dessous.</p>
+            <div class="incident-form-grid">
+              <div class="field"><label class="field-label" for="inc-title">Titre de l'incident</label><input id="inc-title" class="input" placeholder="ex: batterie faible sur iPhone de Pierre"></div>
+              <div class="field"><label class="field-label" for="inc-app">Application / diagnostic</label><input id="inc-app" class="input" placeholder="ex: Diagnostic iPhone"></div>
+              <div class="field"><label class="field-label" for="inc-target">Appareil concerné</label><select id="inc-target" class="input"><option value="all">Tous les utilisateurs</option></select></div>
+              <div class="field"><label class="field-label" for="inc-desc">Description</label><textarea id="inc-desc" class="input textarea" placeholder="Symptômes, actions déjà tentées…"></textarea></div>
+            </div>
+            <div class="view-actions"><button id="incident-create" class="btn btn-primary">Créer l'incident et débloquer les diagnostics</button></div>
+          </div>
+
+          <div id="diagnostics-locked" class="panel glass empty-state" style="margin-top:16px">
+            <img class="icon" src="https://img.icons8.com/fluency/200/settings.png" alt="" style="width:38px;height:38px;opacity:.65">
+            <h2>Diagnostics verrouillés</h2>
+            <p>Créez d'abord un incident ci-dessus pour accéder aux applications de diagnostic et aux presets Shortcuts.</p>
+          </div>
+          <div id="diagnostics-panel" class="hidden" style="margin-top:16px">
+            <div class="section-head"><h2>Applications de diagnostic</h2><img class="icon" src="https://img.icons8.com/fluency/200/check.png" alt="" style="width:16px;height:16px"></div>
+            <div id="diagnostic-apps" class="tile-grid"></div>
+          </div>
+
+          <div class="section-head" style="margin-top:28px"><h2>Historique de tous les incidents</h2></div>
+          <div class="toolbar">
+            <input id="incident-search" class="input" type="search" placeholder="Rechercher (titre, appareil, IP…)">
+            <select id="incident-filter" class="input"><option value="all">Tous les statuts</option><option value="Ouvert">Ouvert</option><option value="En cours">En cours</option><option value="Résolu">Résolu</option></select>
+          </div>
+          <div class="panel glass table-panel"><div class="table-wrap"><table><thead><tr><th>Date</th><th>Incident</th><th>Appareil</th><th>OS</th><th>Batterie</th><th>Stockage</th><th>IP</th><th>Capture</th><th>Statut</th><th></th></tr></thead><tbody id="incidents-list"></tbody></table></div></div>
         </section>
 
         <section id="view-notif-admin" class="view admin-only">
-          <div class="view-head"><div><p class="eyebrow">Administration</p><h1>Éditeur de notifications plein écran</h1><p class="view-sub">Publication au démarrage</p></div></div>
-          <div class="panel glass form-panel">
-            <div class="field"><label class="field-label" for="adm-notif-icon">Icône</label><input id="adm-notif-icon" class="input" list="icon-list"></div>
-            <div class="field"><label class="field-label" for="adm-notif-title">Titre</label><input id="adm-notif-title" class="input"></div>
-            <div class="field"><label class="field-label" for="adm-notif-desc">Description</label><textarea id="adm-notif-desc" class="input textarea"></textarea></div>
-            <div class="field"><label class="field-label" for="adm-notif-target">Ciblage</label><select id="adm-notif-target" class="input"><option value="all">Tous les utilisateurs</option><option value="user">Utilisateur précis</option></select></div>
-            <div class="field"><label class="field-label" for="adm-notif-user">Utilisateur cible</label><input id="adm-notif-user" class="input"></div>
-            <div class="fieldset-title">Bouton 1</div>
-            <div class="field"><label class="field-label" for="adm-notif-b1-label">Libellé</label><input id="adm-notif-b1-label" class="input"></div>
-            <div class="field"><label class="field-label" for="adm-notif-b1-type">Type</label><select id="adm-notif-b1-type" class="input"><option value="internal">Section interne</option><option value="external">Lien externe</option><option value="close">Fermer / acquitter</option></select></div>
-            <div class="field"><label class="field-label" for="adm-notif-b1-target">Cible</label><input id="adm-notif-b1-target" class="input"></div>
-            <div class="fieldset-title">Bouton 2</div>
-            <div class="field"><label class="field-label" for="adm-notif-b2-label">Libellé</label><input id="adm-notif-b2-label" class="input"></div>
-            <div class="field"><label class="field-label" for="adm-notif-b2-type">Type</label><select id="adm-notif-b2-type" class="input"><option value="internal">Section interne</option><option value="external">Lien externe</option><option value="close">Fermer / acquitter</option></select></div>
-            <div class="field"><label class="field-label" for="adm-notif-b2-target">Cible</label><input id="adm-notif-b2-target" class="input"></div>
-            <div class="view-actions"><button id="adm-notif-save" class="btn btn-primary">Publier</button></div>
+          <div class="view-head">
+            <div><p class="eyebrow">Administration</p><h1>Notifications</h1><p class="view-sub">Toutes les notifications, au démarrage de la PWA ou uniquement dans la boîte de réception utilisateur.</p></div>
+            <div class="view-actions"><button id="adm-notif-new" class="btn btn-primary" type="button">Nouvelle notification</button></div>
           </div>
+          <div class="toolbar">
+            <input id="adm-notif-search" class="input" type="search" placeholder="Rechercher une notification">
+            <select id="adm-notif-filter" class="input"><option value="all">Tous les modes</option><option value="splash">Au démarrage</option><option value="inbox">Notifications utilisateur</option></select>
+          </div>
+          <div id="adm-notif-list" class="card-list"></div>
         </section>
 
         <section id="view-tutorials-admin" class="view admin-only">
@@ -280,6 +317,42 @@
     <button class="mobile-nav-link" data-view="tutorials"><img class="icon" src="https://img.icons8.com/fluency/200/video.png" alt=""><span>Tutoriels</span></button>
     <button class="mobile-nav-link" type="button" data-view="mail"><img class="icon" src="https://img.icons8.com/fluency/200/mail.png" alt=""><span>Email</span></button>
   </nav>
+</div>
+
+<!-- Popup de création / édition de notification (admin) -->
+<div id="notif-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="notif-modal-title">
+  <div class="modal glass">
+    <div class="modal-head">
+      <div><p class="eyebrow">Administration</p><h2 id="notif-modal-title">Nouvelle notification</h2></div>
+      <button id="adm-notif-cancel" class="btn btn-icon btn-ghost" type="button" aria-label="Fermer">✕</button>
+    </div>
+    <div class="modal-body">
+      <input id="adm-notif-id" type="hidden">
+      <div class="field"><label class="field-label" for="adm-notif-mode">Mode d'affichage</label>
+        <select id="adm-notif-mode" class="input">
+          <option value="splash">S'ouvre au démarrage de la PWA</option>
+          <option value="inbox">Uniquement dans les notifications utilisateur</option>
+        </select>
+      </div>
+      <div class="field"><label class="field-label" for="adm-notif-icon">Icône</label><input id="adm-notif-icon" class="input" list="icon-list"></div>
+      <div class="field"><label class="field-label" for="adm-notif-title">Titre</label><input id="adm-notif-title" class="input"></div>
+      <div class="field"><label class="field-label" for="adm-notif-desc">Description</label><textarea id="adm-notif-desc" class="input textarea"></textarea></div>
+      <div class="field"><label class="field-label" for="adm-notif-target">Ciblage</label><select id="adm-notif-target" class="input"><option value="all">Tous les utilisateurs</option><option value="user">Utilisateur précis</option></select></div>
+      <div class="field"><label class="field-label" for="adm-notif-user">Utilisateur cible (UID)</label><input id="adm-notif-user" class="input" list="user-uid-list"></div>
+      <div class="fieldset-title">Bouton 1</div>
+      <div class="field"><label class="field-label" for="adm-notif-b1-label">Libellé</label><input id="adm-notif-b1-label" class="input"></div>
+      <div class="field"><label class="field-label" for="adm-notif-b1-type">Type</label><select id="adm-notif-b1-type" class="input"><option value="internal">Section interne</option><option value="external">Lien externe</option><option value="close">Fermer / acquitter</option></select></div>
+      <div class="field"><label class="field-label" for="adm-notif-b1-target">Cible</label><input id="adm-notif-b1-target" class="input"></div>
+      <div class="fieldset-title">Bouton 2</div>
+      <div class="field"><label class="field-label" for="adm-notif-b2-label">Libellé</label><input id="adm-notif-b2-label" class="input"></div>
+      <div class="field"><label class="field-label" for="adm-notif-b2-type">Type</label><select id="adm-notif-b2-type" class="input"><option value="internal">Section interne</option><option value="external">Lien externe</option><option value="close">Fermer / acquitter</option></select></div>
+      <div class="field"><label class="field-label" for="adm-notif-b2-target">Cible</label><input id="adm-notif-b2-target" class="input"></div>
+    </div>
+    <div class="modal-foot">
+      <button id="adm-notif-cancel-2" class="btn" type="button">Annuler</button>
+      <button id="adm-notif-save" class="btn btn-primary" type="button">Publier la notification</button>
+    </div>
+  </div>
 </div>
 
 <!-- Overlay plein écran (notification) -->

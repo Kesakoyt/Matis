@@ -52,10 +52,11 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
-    // ---------- notifications (plein écran au démarrage) ----------
-    // Lecture pour tout utilisateur authentifié (la ciblage
-    // "utilisateur précis" est appliqué côté client),
-    // écriture réservée aux admins.
+    // ---------- notifications (démarrage PWA ou boîte de réception) ----------
+    // `displayMode: 'splash' | 'inbox'` : 'splash' s'ouvre en plein écran
+    // au démarrage de la PWA, 'inbox' apparaît uniquement dans la liste
+    // des notifications utilisateur. Lecture pour tout utilisateur
+    // authentifié (le ciblage est appliqué côté client), écriture admin.
     match /notifications/{notificationId} {
       allow read: if isSignedIn();
       allow create, update, delete: if isAdmin();
@@ -100,6 +101,12 @@ service cloud.firestore {
       allow create: if isSignedIn() && request.resource.data.uid == request.auth.uid;
       allow read: if isAdmin() ||
         (isSignedIn() && request.resource.data.uid == request.auth.uid);
+    }
+
+    // ---------- shortcutPresets (presets de liens Shortcuts) ----------
+    // Presets réutilisables par les admins (diagnostics & commandes).
+    match /shortcutPresets/{presetId} {
+      allow read, create, update, delete: if isAdmin();
     }
 
     // ---------- commands (envoi de commandes par les admins) ----------
