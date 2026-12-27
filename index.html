@@ -189,20 +189,11 @@
             <div class="field" data-cmd-for="internal"><label class="field-label" for="cmd-view">Section à ouvrir</label><select id="cmd-view" class="input"><option value="notifications">Notifications</option><option value="tutorials">Tutoriels</option><option value="mail">Rédacteur d'email</option><option value="dashboard">Accueil</option></select></div>
             <div class="view-actions"><button id="cmd-send" class="btn btn-primary">Envoyer la commande</button></div>
           </div>
-          <div class="section-head" style="margin-top:26px"><h2>Presets de liens Shortcuts</h2></div>
-          <div id="presets-list" class="tile-grid"></div>
-          <div class="panel glass form-panel" style="margin-top:12px;max-width:none">
-            <h2 class="card-title">Ajouter un preset</h2>
-            <p class="card-subtitle">Un preset est un raccourci iOS enregistré, réutilisable en un clic depuis l'assistance et les applications de diagnostic (après création d'un incident).</p>
-            <div class="incident-form-grid">
-              <div class="field"><label class="field-label" for="preset-name">Nom du preset</label><input id="preset-name" class="input" placeholder="ex: Diagnostic batterie"></div>
-              <div class="field"><label class="field-label" for="preset-shortcut">Nom du raccourci iOS</label><input id="preset-shortcut" class="input" placeholder="ex: Diagnostic iPhone"></div>
-              <div class="field"><label class="field-label" for="preset-input">Input (optionnel)</label><input id="preset-input" class="input" placeholder="ex: battery=80"></div>
-              <div class="field"><label class="field-label" for="preset-icon">Icône</label><input id="preset-icon" class="input" list="icon-list" value="battery"></div>
-            </div>
-            <div class="field"><label class="field-label" for="preset-desc">Description</label><input id="preset-desc" class="input" placeholder="Ce que fait ce diagnostic"></div>
-            <div class="view-actions"><button id="preset-save" class="btn btn-primary" type="button">Enregistrer le preset</button></div>
+          <div class="section-head" style="margin-top:26px">
+            <h2>Presets de liens Shortcuts</h2>
+            <div class="view-actions"><button id="preset-new" class="btn btn-primary btn-sm" type="button">Ajouter un preset…</button></div>
           </div>
+          <div id="presets-list" class="card-list"></div>
           <div class="section-head" style="margin-top:26px"><h2>Commandes envoyées</h2></div>
           <div id="commands-list" class="table-wrap panel glass"></div>
           <div class="section-head" style="margin-top:26px"><h2>Diagnostic direct (cet appareil)</h2></div>
@@ -229,25 +220,14 @@
         <section id="view-maintenance" class="view admin-only">
           <div class="view-head">
             <div><p class="eyebrow">Administration</p><h1>Maintenance & incidents</h1><p class="view-sub">Créez un incident pour débloquer les applications de diagnostic, puis suivez tout l'historique.</p></div>
+            <div class="view-actions"><button id="incident-new" class="btn btn-primary" type="button">Ajouter un incident…</button></div>
           </div>
           <div id="incidents-summary" class="kpi-row"></div>
 
-          <div class="panel glass form-panel" style="max-width:none;margin-top:20px">
-            <h2 class="card-title">Ouvrir un incident de diagnostic</h2>
-            <p class="card-subtitle">Obligatoire pour accéder aux applications de diagnostic ci-dessous.</p>
-            <div class="incident-form-grid">
-              <div class="field"><label class="field-label" for="inc-title">Titre de l'incident</label><input id="inc-title" class="input" placeholder="ex: batterie faible sur iPhone de Pierre"></div>
-              <div class="field"><label class="field-label" for="inc-app">Application / diagnostic</label><input id="inc-app" class="input" placeholder="ex: Diagnostic iPhone"></div>
-              <div class="field"><label class="field-label" for="inc-target">Appareil concerné</label><select id="inc-target" class="input"><option value="all">Tous les utilisateurs</option></select></div>
-              <div class="field"><label class="field-label" for="inc-desc">Description</label><textarea id="inc-desc" class="input textarea" placeholder="Symptômes, actions déjà tentées…"></textarea></div>
-            </div>
-            <div class="view-actions"><button id="incident-create" class="btn btn-primary">Créer l'incident et débloquer les diagnostics</button></div>
-          </div>
-
-          <div id="diagnostics-locked" class="panel glass empty-state" style="margin-top:16px">
+          <div id="diagnostics-locked" class="panel glass empty-state" style="margin-top:20px">
             <img class="icon" src="https://img.icons8.com/fluency/200/settings.png" alt="" style="width:38px;height:38px;opacity:.65">
             <h2>Diagnostics verrouillés</h2>
-            <p>Créez d'abord un incident ci-dessus pour accéder aux applications de diagnostic et aux presets Shortcuts.</p>
+            <p>Cliquez sur « Ajouter un incident » pour accéder aux applications de diagnostic et aux presets Shortcuts.</p>
           </div>
           <div id="diagnostics-panel" class="hidden" style="margin-top:16px">
             <div class="section-head"><h2>Applications de diagnostic</h2><img class="icon" src="https://img.icons8.com/fluency/200/check.png" alt="" style="width:16px;height:16px"></div>
@@ -275,30 +255,19 @@
         </section>
 
         <section id="view-tutorials-admin" class="view admin-only">
-          <div class="view-head"><div><p class="eyebrow">Administration</p><h1>Gestionnaire de tutoriels</h1><p class="view-sub">CMS vidéo</p></div></div>
-          <div class="panel glass form-panel">
-            <div class="field"><label class="field-label" for="tut-title">Titre</label><input id="tut-title" class="input"></div>
-            <div class="field"><label class="field-label" for="tut-desc">Description</label><textarea id="tut-desc" class="input textarea"></textarea></div>
-            <div class="field"><label class="field-label" for="tut-category">Catégorie</label><input id="tut-category" class="input"></div>
-            <div class="field"><label class="field-label" for="tut-video">URL de la vidéo</label><input id="tut-video" class="input"></div>
-            <div class="field"><label class="field-label" for="tut-icon">Icône</label><input id="tut-icon" class="input" list="icon-list"></div>
-            <div class="view-actions"><button id="tut-save" class="btn btn-primary">Enregistrer</button></div>
+          <div class="view-head">
+            <div><p class="eyebrow">Administration</p><h1>Gestionnaire de tutoriels</h1><p class="view-sub">CMS vidéo</p></div>
+            <div class="view-actions"><button id="tut-new" class="btn btn-primary" type="button">Ajouter un tutoriel…</button></div>
           </div>
           <div id="tutorials-admin-list" class="card-list"></div>
         </section>
 
         <section id="view-users" class="view admin-only">
-          <div class="view-head"><div><p class="eyebrow">Administration</p><h1>Utilisateurs & admins</h1><p class="view-sub">Ajouter des administrateurs, promouvoir un compte ou retirer un accès admin.</p></div></div>
-          <div id="users-list" class="card-list"></div>
-          <div class="panel glass form-panel">
-            <h2 class="card-title">Ajouter ou promouvoir un compte</h2>
-            <p class="card-subtitle">Saisissez l'email du compte Firebase Auth (l'UID est résolu automatiquement s'il est laissé vide). Un compte doit s'être connecté au moins une fois pour être trouvable par email.</p>
-            <div class="field"><label class="field-label" for="user-uid">UID Firebase (optionnel)</label><input id="user-uid" class="input" placeholder="laissé vide pour rechercher par email"></div>
-            <div class="field"><label class="field-label" for="user-email">Email du compte</label><input id="user-email" class="input" type="email" placeholder="admin@exemple.com"></div>
-            <div class="field"><label class="field-label" for="user-role">Rôle à attribuer</label><select id="user-role" class="input"><option value="admin">admin</option><option value="user">user</option></select></div>
-            <div class="view-actions"><button id="user-save" class="btn btn-primary">Ajouter / modifier le rôle</button></div>
-            <p id="user-hint" class="field-hint"></p>
+          <div class="view-head">
+            <div><p class="eyebrow">Administration</p><h1>Utilisateurs & admins</h1><p class="view-sub">Ajouter des administrateurs, promouvoir un compte ou retirer un accès admin.</p></div>
+            <div class="view-actions"><button id="user-new" class="btn btn-primary" type="button">Ajouter un compte…</button></div>
           </div>
+          <div id="users-list" class="card-list"></div>
         </section>
 
         <section id="view-analytics" class="view admin-only">
@@ -324,7 +293,7 @@
   <div class="modal glass">
     <div class="modal-head">
       <div><p class="eyebrow">Administration</p><h2 id="notif-modal-title">Nouvelle notification</h2></div>
-      <button id="adm-notif-cancel" class="btn btn-icon btn-ghost" type="button" aria-label="Fermer">✕</button>
+      <button id="adm-notif-cancel" class="btn btn-icon btn-ghost" type="button" aria-label="Fermer" data-modal-close="notif-modal">✕</button>
     </div>
     <div class="modal-body">
       <input id="adm-notif-id" type="hidden">
@@ -339,6 +308,12 @@
       <div class="field"><label class="field-label" for="adm-notif-desc">Description</label><textarea id="adm-notif-desc" class="input textarea"></textarea></div>
       <div class="field"><label class="field-label" for="adm-notif-target">Ciblage</label><select id="adm-notif-target" class="input"><option value="all">Tous les utilisateurs</option><option value="user">Utilisateur précis</option></select></div>
       <div class="field"><label class="field-label" for="adm-notif-user">Utilisateur cible (UID)</label><input id="adm-notif-user" class="input" list="user-uid-list"></div>
+      <div class="fieldset-title">Dates de diffusion (optionnelles)</div>
+      <div class="modal-form-grid">
+        <div class="field"><label class="field-label" for="adm-notif-start">Date de début</label><input id="adm-notif-start" class="input" type="datetime-local"></div>
+        <div class="field"><label class="field-label" for="adm-notif-end">Date de fin</label><input id="adm-notif-end" class="input" type="datetime-local"></div>
+      </div>
+      <p class="field-hint">En dehors de cette plage, la notification n'est ni affichée au démarrage ni visible dans les notifications utilisateur.</p>
       <div class="fieldset-title">Bouton 1</div>
       <div class="field"><label class="field-label" for="adm-notif-b1-label">Libellé</label><input id="adm-notif-b1-label" class="input"></div>
       <div class="field"><label class="field-label" for="adm-notif-b1-type">Type</label><select id="adm-notif-b1-type" class="input"><option value="internal">Section interne</option><option value="external">Lien externe</option><option value="close">Fermer / acquitter</option></select></div>
@@ -349,8 +324,102 @@
       <div class="field"><label class="field-label" for="adm-notif-b2-target">Cible</label><input id="adm-notif-b2-target" class="input"></div>
     </div>
     <div class="modal-foot">
-      <button id="adm-notif-cancel-2" class="btn" type="button">Annuler</button>
+      <button id="adm-notif-cancel-2" class="btn" type="button" data-modal-close="notif-modal">Annuler</button>
       <button id="adm-notif-save" class="btn btn-primary" type="button">Publier la notification</button>
+    </div>
+  </div>
+</div>
+
+<!-- Popup d'incident (admin) -->
+<div id="incident-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="incident-modal-title">
+  <div class="modal glass">
+    <div class="modal-head">
+      <div><p class="eyebrow">Maintenance</p><h2 id="incident-modal-title">Ajouter un incident</h2></div>
+      <button class="btn btn-icon btn-ghost" type="button" aria-label="Fermer" data-modal-close="incident-modal">✕</button>
+    </div>
+    <div class="modal-body">
+      <input id="inc-id" type="hidden">
+      <div class="field"><label class="field-label" for="inc-title">Titre de l'incident</label><input id="inc-title" class="input" placeholder="ex: batterie faible sur iPhone de Pierre"></div>
+      <div class="modal-form-grid">
+        <div class="field"><label class="field-label" for="inc-app">Application / diagnostic</label><input id="inc-app" class="input" placeholder="ex: Diagnostic iPhone"></div>
+        <div class="field"><label class="field-label" for="inc-target">Appareil concerné</label><select id="inc-target" class="input"><option value="all">Tous les utilisateurs</option></select></div>
+      </div>
+      <div class="field"><label class="field-label" for="inc-desc">Description</label><textarea id="inc-desc" class="input textarea" placeholder="Symptômes, actions déjà tentées…"></textarea></div>
+      <div class="field" id="inc-status-field" style="display:none"><label class="field-label" for="inc-status">Statut</label><select id="inc-status" class="input"><option value="Ouvert">Ouvert</option><option value="En cours">En cours</option><option value="Résolu">Résolu</option></select></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" type="button" data-modal-close="incident-modal">Annuler</button>
+      <button id="incident-save" class="btn btn-primary" type="button">Créer l'incident et débloquer les diagnostics</button>
+    </div>
+  </div>
+</div>
+
+<!-- Popup de preset Shortcuts (admin) -->
+<div id="preset-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="preset-modal-title">
+  <div class="modal glass">
+    <div class="modal-head">
+      <div><p class="eyebrow">Shortcuts</p><h2 id="preset-modal-title">Ajouter un preset</h2></div>
+      <button class="btn btn-icon btn-ghost" type="button" aria-label="Fermer" data-modal-close="preset-modal">✕</button>
+    </div>
+    <div class="modal-body">
+      <input id="preset-id" type="hidden">
+      <p class="card-subtitle">Un preset est un raccourci iOS enregistré, réutilisable en un clic depuis l'assistance et les applications de diagnostic.</p>
+      <div class="modal-form-grid">
+        <div class="field"><label class="field-label" for="preset-name">Nom du preset</label><input id="preset-name" class="input" placeholder="ex: Diagnostic batterie"></div>
+        <div class="field"><label class="field-label" for="preset-shortcut">Nom du raccourci iOS</label><input id="preset-shortcut" class="input" placeholder="ex: Diagnostic iPhone"></div>
+        <div class="field"><label class="field-label" for="preset-input">Input (optionnel)</label><input id="preset-input" class="input" placeholder="ex: battery=80"></div>
+        <div class="field"><label class="field-label" for="preset-icon">Icône</label><input id="preset-icon" class="input" list="icon-list" value="battery"></div>
+      </div>
+      <div class="field"><label class="field-label" for="preset-desc">Description</label><input id="preset-desc" class="input" placeholder="Ce que fait ce diagnostic"></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" type="button" data-modal-close="preset-modal">Annuler</button>
+      <button id="preset-save" class="btn btn-primary" type="button">Enregistrer le preset</button>
+    </div>
+  </div>
+</div>
+
+<!-- Popup de tutoriel (admin) -->
+<div id="tut-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="tut-modal-title">
+  <div class="modal glass">
+    <div class="modal-head">
+      <div><p class="eyebrow">Tutoriels</p><h2 id="tut-modal-title">Ajouter un tutoriel</h2></div>
+      <button class="btn btn-icon btn-ghost" type="button" aria-label="Fermer" data-modal-close="tut-modal">✕</button>
+    </div>
+    <div class="modal-body">
+      <input id="tut-id" type="hidden">
+      <div class="field"><label class="field-label" for="tut-title">Titre</label><input id="tut-title" class="input"></div>
+      <div class="field"><label class="field-label" for="tut-desc">Description</label><textarea id="tut-desc" class="input textarea"></textarea></div>
+      <div class="modal-form-grid">
+        <div class="field"><label class="field-label" for="tut-category">Catégorie</label><input id="tut-category" class="input"></div>
+        <div class="field"><label class="field-label" for="tut-icon">Icône</label><input id="tut-icon" class="input" list="icon-list"></div>
+      </div>
+      <div class="field"><label class="field-label" for="tut-video">URL de la vidéo</label><input id="tut-video" class="input"></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" type="button" data-modal-close="tut-modal">Annuler</button>
+      <button id="tut-save" class="btn btn-primary" type="button">Enregistrer</button>
+    </div>
+  </div>
+</div>
+
+<!-- Popup de compte utilisateur / admin -->
+<div id="user-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="user-modal-title">
+  <div class="modal glass">
+    <div class="modal-head">
+      <div><p class="eyebrow">Utilisateurs</p><h2 id="user-modal-title">Ajouter ou promouvoir un compte</h2></div>
+      <button class="btn btn-icon btn-ghost" type="button" aria-label="Fermer" data-modal-close="user-modal">✕</button>
+    </div>
+    <div class="modal-body">
+      <p class="card-subtitle">Saisissez l'email du compte Firebase Auth (l'UID est résolu automatiquement s'il est laissé vide). Un compte doit s'être connecté au moins une fois pour être trouvable par email.</p>
+      <div class="field"><label class="field-label" for="user-uid">UID Firebase (optionnel)</label><input id="user-uid" class="input" placeholder="laissé vide pour rechercher par email"></div>
+      <div class="field"><label class="field-label" for="user-email">Email du compte</label><input id="user-email" class="input" type="email" placeholder="admin@exemple.com"></div>
+      <div class="field"><label class="field-label" for="user-role">Rôle à attribuer</label><select id="user-role" class="input"><option value="admin">admin</option><option value="user">user</option></select></div>
+      <p id="user-hint" class="field-hint"></p>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" type="button" data-modal-close="user-modal">Annuler</button>
+      <button id="user-save" class="btn btn-primary" type="button">Ajouter / modifier le rôle</button>
     </div>
   </div>
 </div>

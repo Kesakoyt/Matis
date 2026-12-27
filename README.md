@@ -29,7 +29,7 @@ Icônes : uniquement des icônes Fluent d'Icons8, au format `https://img.icons8.
    - `firebase deploy --only firestore:rules`
 5. (Optionnel) Dans la console Firebase, créez les collections/documents de référence :
    - `users/{uid}` : `{ email, role: 'admin' | 'user' }`
-   - `notifications/{id}` : `{ title, description, icon, displayMode: 'splash'|'inbox', target: 'all' | 'user', targetUser, buttons: [{id, label, type: 'internal'|'external'|'close', target}], active, createdAt }`
+   - `notifications/{id}` : `{ title, description, icon, displayMode: 'splash'|'inbox', target: 'all' | 'user', targetUser, startAt, endAt, buttons: [{id, label, type: 'internal'|'external'|'close', target}], active, createdAt }`
    - `incidents/{id}` : `{ title, description, app, targetUid, battery, model, osVersion, storageFree, ip, screenshot, status: 'Ouvert'|'En cours'|'Résolu', createdBy, createdAt }`
    - `tutorials/{id}` : `{ title, description, category, videoUrl, icon, published }`
    - `analytics/{id}` : `{ type, data, uid, at }`
@@ -50,8 +50,11 @@ Seul un compte déjà `admin` peut attribuer le rôle `admin` (`firestore.rules`
 - **Notifications** (`Notifications admin`) : liste en temps réel de **toutes** les notifications (recherche + filtre par mode), création/édition via une **popup** « Nouvelle notification », activation/désactivation et suppression. Le champ **Mode d'affichage** choisit :
   - `Au démarrage de la PWA` (`displayMode: 'splash'`) : overlay plein écran à l'ouverture + présent dans les notifications utilisateur ;
   - `Uniquement dans les notifications utilisateur` (`displayMode: 'inbox'`) : aucun overlay au démarrage, visible uniquement dans la vue « Notifications ».
-- **Maintenance** : il faut d'abord **créer un incident** depuis le panneau « Ouvrir un incident de diagnostic » pour débloquer les « Applications de diagnostic » (les presets Shortcuts sont alors envoyables en un clic vers l'appareil concerné). L'**historique complet** de tous les incidents est affiché dessous avec recherche, filtre par statut, changement de statut et suppression. Passer tous les incidents en `Résolu` reverrouille les diagnostics.
-- **Presets de liens Shortcuts** (`Assistance & commandes`) : enregistrez des raccourci nommés (`name`, `shortcutName`, `input`, `description`, `icon`). Ils sont utilisables depuis l'assistance (envoyer / copier le lien / charger dans le formulaire de commande) et depuis les applications de diagnostic de la maintenance.
+  - Champs **Date de début** / **Date de fin** (optionnels) : la notification n'est ni affichée au démarrage ni visible dans les notifications utilisateur en dehors de sa plage (`startAt`, `endAt` en ISO).
+- **Maintenance** : liste des incidents + bouton **Ajouter un incident** (popup). Il faut d'abord **créer un incident** pour débloquer les « Applications de diagnostic » (les presets Shortcuts sont alors envoyables en un clic vers l'appareil concerné). L'**historique complet** de tous les incidents est affiché avec recherche, filtre par statut, changement de statut et suppression. Passer tous les incidents en `Résolu` reverrouille les diagnostics.
+- **Presets de liens Shortcuts** (`Assistance & commandes`) : liste des presets + bouton **Ajouter un preset…** (popup). Chaque preset s'enregistre dans `shortcutPresets` (`name`, `shortcutName`, `input`, `description`, `icon`). Ils sont utilisables depuis l'assistance (envoyer / copier le lien / charger dans le formulaire de commande) et depuis les applications de diagnostic de la maintenance.
+- **Tutoriels admin** : liste des tutoriels + bouton **Ajouter un tutoriel…** (popup) ; chaque tutoriel peut être modifié depuis sa carte.
+- **Utilisateurs & admins** : liste des profils + bouton **Ajouter un compte…** (popup) ; chaque compte non-admin peut être modifié.
 
 ## 2. Déploiement sur GitHub Pages
 

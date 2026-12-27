@@ -55,8 +55,10 @@ service cloud.firestore {
     // ---------- notifications (démarrage PWA ou boîte de réception) ----------
     // `displayMode: 'splash' | 'inbox'` : 'splash' s'ouvre en plein écran
     // au démarrage de la PWA, 'inbox' apparaît uniquement dans la liste
-    // des notifications utilisateur. Lecture pour tout utilisateur
-    // authentifié (le ciblage est appliqué côté client), écriture admin.
+    // des notifications utilisateur. 
+    // Les dates optionnelles startAt/endAt (ISO) bornent la visibilité.
+    // Lecture pour tout utilisateur authentifié (le ciblage est appliqué côté client),
+    // écriture admin.
     match /notifications/{notificationId} {
       allow read: if isSignedIn();
       allow create, update, delete: if isAdmin();
