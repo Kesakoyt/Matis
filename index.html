@@ -3,7 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#eef1f8">
+<meta name="application-name" content="Matis">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Matis">
+<meta name="format-detection" content="telephone=no">
+<meta name="color-scheme" content="light dark">
+<meta id="theme-color" name="theme-color" content="#eef1f8">
 <meta name="description" content="Matis — portail utilisateur et administration.">
 <title>Matis — Portail</title>
 <link rel="manifest" href="./manifest.json">
@@ -51,11 +57,12 @@
 
   <!-- ===== Authentification ===== -->
   <section id="auth-screen" class="auth-layout">
-    <div class="panel auth-card">
-      <div class="auth-brand"><img src="https://img.icons8.com/fluency/200/home.png" alt=""> Matis</div>
-      <div class="auth-logo"><img src="https://img.icons8.com/fluency/200/home.png" alt=""></div>
-      <h1>Se connecter</h1>
-      <p class="auth-lead">Accédez à votre espace Matis avec votre compte email et mot de passe.</p>
+    <main class="auth-card" aria-labelledby="auth-title">
+      <div class="auth-brand"><img src="https://img.icons8.com/fluency/200/home.png" width="34" height="34" alt=""><span>Matis</span></div>
+      <div class="auth-logo" aria-hidden="true"><img src="https://img.icons8.com/fluency/200/home.png" width="78" height="78" alt=""></div>
+      <h1 id="auth-title">Bienvenue</h1>
+      <p class="auth-lead">Votre espace de travail, vos outils et vos notifications réunis dans une seule application.</p>
+      <div id="auth-error" class="auth-error hidden" role="alert"></div>
       <div class="auth-actions">
         <div class="field">
           <label class="field-label" for="auth-email">Email</label>
@@ -65,38 +72,40 @@
           <label class="field-label" for="auth-password">Mot de passe</label>
           <input id="auth-password" class="input" type="password" autocomplete="current-password" placeholder="••••••••">
         </div>
-        <p id="auth-error" class="auth-error hidden"></p>
-        <button id="auth-submit" class="btn btn-primary btn-lg" style="width:100%;margin-top:20px">Se connecter</button>
+        <button id="auth-submit" class="btn btn-primary btn-lg" type="button" style="width:100%;margin-top:20px">Se connecter</button>
       </div>
+      <p class="auth-scope"><img class="icon" src="https://img.icons8.com/fluency/200/check.png" alt=""><span>Accès réservé aux comptes <strong>autorisés</strong></span></p>
       <div class="auth-points">
         <span class="auth-point"><img class="icon" src="https://img.icons8.com/fluency/200/bell.png" alt=""> Notifications</span>
         <span class="auth-point"><img class="icon" src="https://img.icons8.com/fluency/200/video.png" alt=""> Tutoriels</span>
         <span class="auth-point"><img class="icon" src="https://img.icons8.com/fluency/200/help.png" alt=""> Assistance</span>
       </div>
-      <p class="auth-foot">© Matis — Portail sécurisé</p>
-    </div>
+      <p class="auth-foot">© Matis · Portail sécurisé</p>
+    </main>
   </section>
 
   <!-- ===== Application ===== -->
   <section id="main-screen" class="app-shell hidden">
     <aside id="nav" class="sidebar" aria-label="Navigation principale">
       <div class="sidebar-scroll">
-        <p class="sidebar-label">Espace utilisateur</p>
-        <div class="sidebar-nav">
-          <button class="nav-btn active" data-view="dashboard"><img class="icon" src="https://img.icons8.com/fluency/200/home.png" alt=""><span>Accueil</span></button>
-          <button class="nav-btn" data-view="notifications"><img class="icon" src="https://img.icons8.com/fluency/200/bell.png" alt=""><span>Notifications</span></button>
-          <button class="nav-btn" data-view="tutorials"><img class="icon" src="https://img.icons8.com/fluency/200/video.png" alt=""><span>Tutoriels</span></button>
-          <button class="nav-btn" data-view="assist"><img class="icon" src="https://img.icons8.com/fluency/200/help.png" alt=""><span>Assistance</span></button>
-          <button class="nav-btn" data-view="mail"><img class="icon" src="https://img.icons8.com/fluency/200/mail.png" alt=""><span>Rédacteur d'email</span></button>
+        <div class="sidebar-group">
+          <p class="sidebar-label">Espace utilisateur</p>
+          <div class="sidebar-nav">
+            <button class="nav-btn" type="button" data-view="dashboard"><img class="icon" src="https://img.icons8.com/fluency/200/home.png" alt=""><span>Accueil</span></button>
+            <button class="nav-btn" type="button" data-view="notifications"><img class="icon" src="https://img.icons8.com/fluency/200/bell.png" alt=""><span>Notifications</span></button>
+            <button class="nav-btn" type="button" data-view="tutorials"><img class="icon" src="https://img.icons8.com/fluency/200/video.png" alt=""><span>Tutoriels</span></button>
+            <button class="nav-btn" type="button" data-view="assist"><img class="icon" src="https://img.icons8.com/fluency/200/help.png" alt=""><span>Assistance</span></button>
+            <button class="nav-btn" type="button" data-view="mail"><img class="icon" src="https://img.icons8.com/fluency/200/mail.png" alt=""><span>Rédacteur d'email</span></button>
+          </div>
         </div>
-        <div class="admin-only">
+        <div class="sidebar-group admin-only">
           <p class="sidebar-label">Administration</p>
           <div class="sidebar-nav">
-            <button class="nav-btn admin-only" data-view="maintenance"><img class="icon" src="https://img.icons8.com/fluency/200/settings.png" alt=""><span>Maintenance</span></button>
-            <button class="nav-btn admin-only" data-view="notif-admin"><img class="icon" src="https://img.icons8.com/fluency/200/bell.png" alt=""><span>Notifications admin</span></button>
-            <button class="nav-btn admin-only" data-view="tutorials-admin"><img class="icon" src="https://img.icons8.com/fluency/200/edit.png" alt=""><span>Tutoriels admin</span></button>
-            <button class="nav-btn admin-only" data-view="users"><img class="icon" src="https://img.icons8.com/fluency/200/person.png" alt=""><span>Utilisateurs</span></button>
-            <button class="nav-btn admin-only" data-view="analytics"><img class="icon" src="https://img.icons8.com/fluency/200/list.png" alt=""><span>Analytics</span></button>
+            <button class="nav-btn admin-only" type="button" data-view="maintenance"><img class="icon" src="https://img.icons8.com/fluency/200/settings.png" alt=""><span>Maintenance</span></button>
+            <button class="nav-btn admin-only" type="button" data-view="notif-admin"><img class="icon" src="https://img.icons8.com/fluency/200/bell.png" alt=""><span>Notifications admin</span></button>
+            <button class="nav-btn admin-only" type="button" data-view="tutorials-admin"><img class="icon" src="https://img.icons8.com/fluency/200/edit.png" alt=""><span>Tutoriels admin</span></button>
+            <button class="nav-btn admin-only" type="button" data-view="users"><img class="icon" src="https://img.icons8.com/fluency/200/group.png" alt=""><span>Utilisateurs</span></button>
+            <button class="nav-btn admin-only" type="button" data-view="analytics"><img class="icon" src="https://img.icons8.com/fluency/200/list.png" alt=""><span>Analytics</span></button>
           </div>
         </div>
       </div>
@@ -109,50 +118,64 @@
           <span class="brand-name">Matis <span>Portail</span></span>
         </span>
         <div class="titlebar-tools">
-          <span id="user-chip" class="user-chip-name"></span>
-          <span id="role-badge" class="badge badge--accent"></span>
-          <span id="user-avatar" class="avatar"></span>
-          <button id="theme-toggle" class="theme-toggle" title="Changer de thème" aria-label="Changer de thème"></button>
-          <button id="logout-btn" class="btn btn-sm btn-ghost">Déconnexion</button>
+          <button id="theme-toggle" class="theme-toggle" type="button" title="Changer de thème" aria-label="Changer de thème"></button>
+          <div class="user-menu-wrap">
+            <button id="user-chip-toggle" class="user-chip" type="button" aria-haspopup="true" aria-expanded="false" aria-label="Menu utilisateur">
+              <span id="user-avatar" class="avatar"></span>
+              <span id="user-chip" class="user-chip-name"></span>
+              <img class="icon chevron" src="https://img.icons8.com/fluency/200/chevron-down.png" alt="">
+            </button>
+            <div id="user-menu" class="user-menu hidden" role="menu">
+              <div class="user-menu-header">
+                <span id="user-menu-avatar" class="avatar"></span>
+                <div class="user-menu-id">
+                  <div id="user-menu-name" class="user-menu-name"></div>
+                  <div id="user-menu-email" class="user-menu-email"></div>
+                  <div class="profile-badges"><span id="role-badge" class="badge badge--accent"></span></div>
+                </div>
+              </div>
+              <button id="logout-btn" class="user-menu-item user-menu-item--danger" type="button" role="menuitem">Déconnexion</button>
+            </div>
+          </div>
         </div>
       </header>
 
       <main id="main" class="main">
         <section id="view-dashboard" class="view active">
-          <div class="view-head"><div><h1>Accueil</h1><p class="view-sub">Votre espace de travail</p></div></div>
+          <div class="view-head"><div><p class="eyebrow">Portail Matis</p><h1>Accueil</h1><p class="view-sub">Votre espace de travail, vos outils et vos services réunis au même endroit.</p></div></div>
           <div class="dashboard-section">
-            <div class="section-head"><h2>Raccourcis</h2><span class="section-count">5</span></div>
+            <div class="section-head"><h2>Raccourcis</h2><span class="section-count">4</span></div>
             <div class="tile-grid">
-              <button class="tile" data-view="notifications"><img class="icon" src="https://img.icons8.com/fluency/200/bell.png" alt=""><span class="tile-text"><strong class="tile-title">Notifications</strong><span class="tile-desc">Alertes plein écran au démarrage</span></span></button>
-              <button class="tile" data-view="tutorials"><img class="icon" src="https://img.icons8.com/fluency/200/video.png" alt=""><span class="tile-text"><strong class="tile-title">Tutoriels</strong><span class="tile-desc">Bibliothèque vidéo catégorisée</span></span></button>
-              <button class="tile" data-view="assist"><img class="icon" src="https://img.icons8.com/fluency/200/help.png" alt=""><span class="tile-text"><strong class="tile-title">Assistance</strong><span class="tile-desc">Diagnostic iPhone via Shortcuts</span></span></button>
-              <button class="tile" data-view="mail"><img class="icon" src="https://img.icons8.com/fluency/200/mail.png" alt=""><span class="tile-text"><strong class="tile-title">Rédacteur d'email</strong><span class="tile-desc">Ouvrir le client mail natif</span></span></button>
+              <button class="tile tile--builtin" type="button" data-view="notifications"><span class="tile-icon"><img class="icon" src="https://img.icons8.com/fluency/200/bell.png" alt=""></span><span class="tile-text"><strong class="tile-title">Notifications</strong><span class="tile-desc">Alertes plein écran au démarrage</span></span><img class="icon tile-open" src="https://img.icons8.com/fluency/200/chevron-right.png" alt=""></button>
+              <button class="tile tile--builtin" type="button" data-view="tutorials"><span class="tile-icon"><img class="icon" src="https://img.icons8.com/fluency/200/video.png" alt=""></span><span class="tile-text"><strong class="tile-title">Tutoriels</strong><span class="tile-desc">Bibliothèque vidéo catégorisée</span></span><img class="icon tile-open" src="https://img.icons8.com/fluency/200/chevron-right.png" alt=""></button>
+              <button class="tile tile--builtin" type="button" data-view="assist"><span class="tile-icon"><img class="icon" src="https://img.icons8.com/fluency/200/help.png" alt=""></span><span class="tile-text"><strong class="tile-title">Assistance</strong><span class="tile-desc">Diagnostic iPhone via Shortcuts</span></span><img class="icon tile-open" src="https://img.icons8.com/fluency/200/chevron-right.png" alt=""></button>
+              <button class="tile tile--builtin" type="button" data-view="mail"><span class="tile-icon"><img class="icon" src="https://img.icons8.com/fluency/200/mail.png" alt=""></span><span class="tile-text"><strong class="tile-title">Rédacteur d'email</strong><span class="tile-desc">Ouvrir le client mail natif</span></span><img class="icon tile-open" src="https://img.icons8.com/fluency/200/chevron-right.png" alt=""></button>
             </div>
           </div>
           <div class="dashboard-section admin-only">
             <div class="section-head"><h2>Administration</h2><span class="section-count">5</span></div>
             <div class="tile-grid">
-              <button class="tile admin-only" data-view="maintenance"><img class="icon" src="https://img.icons8.com/fluency/200/settings.png" alt=""><span class="tile-text"><strong class="tile-title">Maintenance</strong><span class="tile-desc">Console d'incidents en temps réel</span></span></button>
-              <button class="tile admin-only" data-view="notif-admin"><img class="icon" src="https://img.icons8.com/fluency/200/bell.png" alt=""><span class="tile-text"><strong class="tile-title">Notifications admin</strong><span class="tile-desc">Publier une alerte plein écran</span></span></button>
-              <button class="tile admin-only" data-view="tutorials-admin"><img class="icon" src="https://img.icons8.com/fluency/200/edit.png" alt=""><span class="tile-text"><strong class="tile-title">Tutoriels admin</strong><span class="tile-desc">Gérer la bibliothèque vidéo</span></span></button>
-              <button class="tile admin-only" data-view="users"><img class="icon" src="https://img.icons8.com/fluency/200/person.png" alt=""><span class="tile-text"><strong class="tile-title">Utilisateurs</strong><span class="tile-desc">Comptes et rôles</span></span></button>
-              <button class="tile admin-only" data-view="analytics"><img class="icon" src="https://img.icons8.com/fluency/200/list.png" alt=""><span class="tile-text"><strong class="tile-title">Analytics</strong><span class="tile-desc">Statistiques d'utilisation</span></span></button>
+              <button class="tile admin-only" type="button" data-view="maintenance"><span class="tile-icon"><img class="icon" src="https://img.icons8.com/fluency/200/settings.png" alt=""></span><span class="tile-text"><strong class="tile-title">Maintenance</strong><span class="tile-desc">Console d'incidents en temps réel</span></span><img class="icon tile-open" src="https://img.icons8.com/fluency/200/chevron-right.png" alt=""></button>
+              <button class="tile admin-only" type="button" data-view="notif-admin"><span class="tile-icon"><img class="icon" src="https://img.icons8.com/fluency/200/bell.png" alt=""></span><span class="tile-text"><strong class="tile-title">Notifications admin</strong><span class="tile-desc">Publier une alerte plein écran</span></span><img class="icon tile-open" src="https://img.icons8.com/fluency/200/chevron-right.png" alt=""></button>
+              <button class="tile admin-only" type="button" data-view="tutorials-admin"><span class="tile-icon"><img class="icon" src="https://img.icons8.com/fluency/200/edit.png" alt=""></span><span class="tile-text"><strong class="tile-title">Tutoriels admin</strong><span class="tile-desc">Gérer la bibliothèque vidéo</span></span><img class="icon tile-open" src="https://img.icons8.com/fluency/200/chevron-right.png" alt=""></button>
+              <button class="tile admin-only" type="button" data-view="users"><span class="tile-icon"><img class="icon" src="https://img.icons8.com/fluency/200/group.png" alt=""></span><span class="tile-text"><strong class="tile-title">Utilisateurs</strong><span class="tile-desc">Comptes et rôles</span></span><img class="icon tile-open" src="https://img.icons8.com/fluency/200/chevron-right.png" alt=""></button>
+              <button class="tile admin-only" type="button" data-view="analytics"><span class="tile-icon"><img class="icon" src="https://img.icons8.com/fluency/200/list.png" alt=""></span><span class="tile-text"><strong class="tile-title">Analytics</strong><span class="tile-desc">Statistiques d'utilisation</span></span><img class="icon tile-open" src="https://img.icons8.com/fluency/200/chevron-right.png" alt=""></button>
             </div>
           </div>
         </section>
 
         <section id="view-notifications" class="view">
-          <div class="view-head"><div><h1>Notifications du démarrage</h1><p class="view-sub">Messages ciblés affichés à l'ouverture</p></div></div>
+          <div class="view-head"><div><p class="eyebrow">Messages</p><h1>Notifications du démarrage</h1><p class="view-sub">Messages ciblés affichés à l'ouverture</p></div></div>
           <div id="notifications-list" class="card-list"></div>
         </section>
 
         <section id="view-tutorials" class="view">
-          <div class="view-head"><div><h1>Tutoriels</h1><p class="view-sub">Bibliothèque vidéo</p></div></div>
+          <div class="view-head"><div><p class="eyebrow">Bibliothèque</p><h1>Tutoriels</h1><p class="view-sub">Bibliothèque vidéo</p></div></div>
           <div id="tutorials-list" class="card-list"></div>
         </section>
 
         <section id="view-assist" class="view">
-          <div class="view-head"><div><h1>Assistance à distance</h1><p class="view-sub">Diagnostic iPhone via iOS Shortcuts</p></div></div>
+          <div class="view-head"><div><p class="eyebrow">Support</p><h1>Assistance à distance</h1><p class="view-sub">Diagnostic iPhone via iOS Shortcuts</p></div></div>
           <div class="panel glass form-panel">
             <p class="muted">Exécutez un raccourci iOS Shortcuts pour lancer un diagnostic.</p>
             <div class="field"><label class="field-label" for="assist-shortcut">Raccourci (nom dans le raccourci iOS)</label><input id="assist-shortcut" class="input" placeholder="ex: Diagnostic iPhone"></div>
@@ -163,7 +186,7 @@
         </section>
 
         <section id="view-mail" class="view">
-          <div class="view-head"><div><h1>Rédacteur d'email</h1><p class="view-sub">Ouverture du client mail natif</p></div></div>
+          <div class="view-head"><div><p class="eyebrow">Messagerie</p><h1>Rédacteur d'email</h1><p class="view-sub">Ouverture du client mail natif</p></div></div>
           <div class="panel glass form-panel">
             <div class="field"><label class="field-label" for="mail-to">Destinataire</label><input id="mail-to" class="input" placeholder="destinataire@example.com"></div>
             <div class="field"><label class="field-label" for="mail-subject">Objet</label><input id="mail-subject" class="input"></div>
@@ -174,13 +197,13 @@
 
         <!-- ===== Espace Administrateur ===== -->
         <section id="view-maintenance" class="view admin-only">
-          <div class="view-head"><div><h1>Maintenance & incidents</h1><p class="view-sub">Supervision des diagnostics en temps réel</p></div></div>
+          <div class="view-head"><div><p class="eyebrow">Administration</p><h1>Maintenance & incidents</h1><p class="view-sub">Supervision des diagnostics en temps réel</p></div></div>
           <div id="incidents-summary" class="kpi-row"></div>
           <div class="panel glass table-panel"><div id="incidents-list" class="table-wrap"></div></div>
         </section>
 
         <section id="view-notif-admin" class="view admin-only">
-          <div class="view-head"><div><h1>Éditeur de notifications plein écran</h1><p class="view-sub">Publication au démarrage</p></div></div>
+          <div class="view-head"><div><p class="eyebrow">Administration</p><h1>Éditeur de notifications plein écran</h1><p class="view-sub">Publication au démarrage</p></div></div>
           <div class="panel glass form-panel">
             <div class="field"><label class="field-label" for="adm-notif-icon">Icône</label><input id="adm-notif-icon" class="input" list="icon-list"></div>
             <div class="field"><label class="field-label" for="adm-notif-title">Titre</label><input id="adm-notif-title" class="input"></div>
@@ -200,7 +223,7 @@
         </section>
 
         <section id="view-tutorials-admin" class="view admin-only">
-          <div class="view-head"><div><h1>Gestionnaire de tutoriels</h1><p class="view-sub">CMS vidéo</p></div></div>
+          <div class="view-head"><div><p class="eyebrow">Administration</p><h1>Gestionnaire de tutoriels</h1><p class="view-sub">CMS vidéo</p></div></div>
           <div class="panel glass form-panel">
             <div class="field"><label class="field-label" for="tut-title">Titre</label><input id="tut-title" class="input"></div>
             <div class="field"><label class="field-label" for="tut-desc">Description</label><textarea id="tut-desc" class="input textarea"></textarea></div>
@@ -213,7 +236,7 @@
         </section>
 
         <section id="view-users" class="view admin-only">
-          <div class="view-head"><div><h1>Gestion des utilisateurs</h1><p class="view-sub">Comptes et rôles</p></div></div>
+          <div class="view-head"><div><p class="eyebrow">Administration</p><h1>Gestion des utilisateurs</h1><p class="view-sub">Comptes et rôles</p></div></div>
           <div id="users-list" class="card-list"></div>
           <div class="panel glass form-panel">
             <div class="field"><label class="field-label" for="user-uid">UID</label><input id="user-uid" class="input"></div>
@@ -224,7 +247,7 @@
         </section>
 
         <section id="view-analytics" class="view admin-only">
-          <div class="view-head"><div><h1>Analytics</h1><p class="view-sub">Activité et événements</p></div></div>
+          <div class="view-head"><div><p class="eyebrow">Administration</p><h1>Analytics</h1><p class="view-sub">Activité et événements</p></div></div>
           <div id="kpi-counters" class="kpi-row"></div>
           <div class="panel glass chart-panel"><canvas id="analytics-chart"></canvas></div>
         </section>
@@ -244,7 +267,7 @@
 <!-- Overlay plein écran (notification) -->
 <div id="splash-overlay" class="splash hidden">
   <div class="panel glass splash-card">
-    <div class="splash-logo"><img id="splash-icon" alt=""></div>
+    <div class="splash-logo"><img id="splash-icon" src="https://img.icons8.com/fluency/200/home.png" alt=""></div>
     <h2 id="splash-title"></h2>
     <p id="splash-desc"></p>
     <div id="splash-buttons"></div>
@@ -252,7 +275,11 @@
   </div>
 </div>
 
-<div id="toasts" class="toast-region" aria-live="polite"></div>
+<div id="toasts" class="toast-region" role="status" aria-live="polite" aria-atomic="false"></div>
+
+<noscript>
+  <div class="noscript"><strong>JavaScript est requis.</strong><p>Activez JavaScript pour utiliser Matis.</p></div>
+</noscript>
 
 <script src="./app.js"></script>
 </body>

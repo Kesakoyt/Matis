@@ -6,7 +6,7 @@
    ============================================================ */
 
 /* ------------------------- Constantes ------------------------- */
-const ICONS = ['home', 'settings', 'person', 'help', 'check', 'alert', 'battery', 'list', 'edit', 'trash', 'video', 'mail', 'phone', 'search', 'star', 'clock'];
+const ICONS = ['home', 'settings', 'group', 'help', 'check', 'error', 'battery', 'list', 'edit', 'trash', 'video', 'mail', 'phone', 'search', 'star', 'clock'];
 const STATUSES = ['Ouvert', 'En cours', 'Résolu'];
 
 const state = {
@@ -115,7 +115,10 @@ function toast(message) {
   el.className = 'toast';
   el.textContent = message;
   region.appendChild(el);
-  setTimeout(() => el.remove(), 3600);
+  setTimeout(() => {
+    el.classList.add('is-leaving');
+    setTimeout(() => el.remove(), 220);
+  }, 3400);
 }
 
 /* ------------------------- Thème clair / sombre ------------------------- */
@@ -157,14 +160,25 @@ async function handleAuthState(user) {
     state.user = user;
     state.profile = snap.exists ? snap.data() : { email: user.email, role: 'user' };
     state.role = state.profile.role || 'user';
+    const email = state.profile.email || user.email || '';
+    const displayName = email.split('@')[0];
     $('auth-error').textContent = '';
     $('auth-error').classList.add('hidden');
-    $('user-chip').textContent = state.profile.email || user.email;
+    $('user-chip').textContent = displayName;
     const rb = $('role-badge');
-    rb.textContent = state.role;
-    rb.style.borderColor = state.role === 'admin' ? 'var(--success)' : 'var(--border-strong)';
+    if (rb) {
+      rb.textContent = state.role === 'admin' ? 'Administrateur' : 'Utilisateur';
+      rb.className = state.role === 'admin' ? 'badge badge--success' : 'badge';
+    }
+    const initial = email.charAt(0).toUpperCase() || '?';
     const avatar = $('user-avatar');
-    if (avatar) avatar.textContent = (state.profile.email || user.email || '?').charAt(0);
+    if (avatar) avatar.textContent = initial;
+    const menuAvatar = $('user-menu-avatar');
+    if (menuAvatar) menuAvatar.textContent = initial;
+    const menuName = $('user-menu-name');
+    if (menuName) menuName.textContent = displayName;
+    const menuEmail = $('user-menu-email');
+    if (menuEmail) menuEmail.textContent = email;
     showMain();
     bindNav();
     refreshNavVisibility();
@@ -210,7 +224,32 @@ function bindNav() {
     });
   });
   const logout = $('logout-btn');
-  if (logout) logout.addEventListener('click', async () => { await window.__matis.auth.signOut(); showAuth(); });
+  if (logout) logout.addEventListener('click', async () => {
+    closeUserMenu();
+    await window.__matis.auth.signOut();
+    showAuth();
+  });
+  const chipToggle = $('user-chip-toggle');
+  if (chipToggle) chipToggle.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const menu = $('user-menu');
+    const willOpen = menu.classList.contains('hidden');
+    menu.classList.toggle('hidden', !willOpen);
+    chipToggle.setAttribute('aria-expanded', String(willOpen));
+  });
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('.user-menu-wrap')) closeUserMenu();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeUserMenu();
+  });
+}
+
+function closeUserMenu() {
+  const menu = $('user-menu');
+  if (menu) menu.classList.add('hidden');
+  const chipToggle = $('user-chip-toggle');
+  if (chipToggle) chipToggle.setAttribute('aria-expanded', 'false');
 }
 
 /* ------------------------- Notifications & Splash ------------------------- */
@@ -245,26 +284,30 @@ function loadNotificationsForCurrentUser() {
     container.innerHTML = '';
     list.forEach(n => {
       const card = document.createElement('div');
-      card.className = 'card';
+      card.className = 'card glass';
+      const header = document.createElement('div'); header.className = 'card-header';
       const img = document.createElement('img');
-      img.className = 'card-icon';
+      img.className = 'icon';
       img.src = iconUrl(n.icon || 'home');
-      img.alt = n.icon || '';
-      const title = document.createElement('h3'); title.textContent = n.title;
-      const desc = document.createElement('p'); desc.className = 'muted'; desc.textContent = n.description || '';
+      img.alt = '';
+      const headText = document.createElement('div');
+      const title = document.createElement('div'); title.className = 'card-title'; title.textContent = n.title;
+      const desc = document.createElement('p'); desc.className = 'card-subtitle'; desc.textContent = n.description || '';
+      headText.append(title, desc);
+      header.append(img, headText);
       const target = document.createElement('p'); target.className = 'muted';
       target.textContent = 'Ciblage : ' + (n.target === 'all' ? 'Tous les utilisateurs' : (n.target === 'user' ? 'Utilisateur ' + (n.targetUser || '') : 'Utilisateur ' + n.target));
       const actions = document.createElement('div'); actions.className = 'card-actions';
       (n.buttons || []).slice(0, 2).forEach(b => {
         const btn = document.createElement('button');
-        btn.className = 'btn small';
+        btn.className = 'btn btn-sm';
         btn.textContent = b.label;
         if (b.type === 'internal') btn.addEventListener('click', () => showView(String(b.target).split(':')[0]));
         else if (b.type === 'external') btn.addEventListener('click', () => window.open(b.target, '_blank', 'noopener'));
         else if (b.type === 'close') btn.addEventListener('click', () => acknowledgeNotification(n.id, state.user.uid));
         actions.appendChild(btn);
       });
-      card.append(img, title, desc, target, actions);
+      card.append(header, target, actions);
       container.appendChild(card);
     });
   });
@@ -284,9 +327,9 @@ function showSplash(notif, id) {
   $('splash-desc').textContent = notif.description || '';
   const wrap = $('splash-buttons');
   wrap.innerHTML = '';
-  (notif.buttons || []).slice(0, 2).forEach(b => {
+  (notif.buttons || []).slice(0, 2).forEach((b, i) => {
     const btn = document.createElement('button');
-    btn.className = 'btn primary';
+    btn.className = i === 0 ? 'btn btn-primary' : 'btn';
     btn.textContent = b.label;
     if (b.type === 'internal') btn.addEventListener('click', () => { showView(String(b.target).split(':')[0]); hideSplash(); });
     else if (b.type === 'external') btn.addEventListener('click', () => { window.open(b.target, '_blank', 'noopener'); hideSplash(); });
@@ -338,14 +381,18 @@ function loadTutorials() {
 
 function renderTutorialCard(t) {
   const card = document.createElement('div');
-  card.className = 'card';
+  card.className = 'card glass';
+  const header = document.createElement('div'); header.className = 'card-header';
   const img = document.createElement('img');
-  img.className = 'card-icon';
+  img.className = 'icon';
   img.src = iconUrl(t.icon || 'video');
-  img.alt = t.icon || '';
-  const title = document.createElement('h3'); title.textContent = t.title;
-  const desc = document.createElement('p'); desc.className = 'muted'; desc.textContent = t.description || '';
-  const badge = document.createElement('span'); badge.className = 'btn small'; badge.textContent = t.category || 'Divers';
+  img.alt = '';
+  const headText = document.createElement('div');
+  const title = document.createElement('div'); title.className = 'card-title'; title.textContent = t.title;
+  const desc = document.createElement('p'); desc.className = 'card-subtitle'; desc.textContent = t.description || '';
+  headText.append(title, desc);
+  header.append(img, headText);
+  const badge = document.createElement('span'); badge.className = 'badge badge--accent'; badge.textContent = t.category || 'Divers';
   const embed = videoEmbedUrl(t.videoUrl || '');
   if (embed) {
     const iframe = document.createElement('iframe');
@@ -359,13 +406,14 @@ function renderTutorialCard(t) {
     iframe.style.borderRadius = '8px';
   }
   const linkBtn = document.createElement('button');
-  linkBtn.className = 'btn small';
+  linkBtn.className = 'btn btn-sm';
   linkBtn.textContent = 'Ouvrir la vidéo';
   linkBtn.addEventListener('click', () => window.open(t.videoUrl, '_blank', 'noopener'));
   const actions = document.createElement('div'); actions.className = 'card-actions';
+  actions.appendChild(badge);
   actions.appendChild(linkBtn);
   if (embed) actions.appendChild(iframe);
-  card.append(img, title, desc, badge, actions);
+  card.append(header, actions);
   return card;
 }
 
@@ -464,10 +512,10 @@ function loadUsers() {
     if (!snap.docs.length) { container.innerHTML = '<p class="muted">Aucun utilisateur.</p>'; return; }
     container.innerHTML = '';
     snap.docs.forEach(d => {
-      const card = document.createElement('div'); card.className = 'card';
+      const card = document.createElement('div'); card.className = 'card glass';
       const title = document.createElement('h3'); title.textContent = d.data().email || d.id;
       const role = document.createElement('p'); role.className = 'muted'; role.textContent = 'Rôle : ' + (d.data().role || 'user');
-      const del = document.createElement('button'); del.className = 'btn small danger'; del.textContent = 'Supprimer';
+      const del = document.createElement('button'); del.className = 'btn btn-sm btn-danger'; del.textContent = 'Supprimer';
       del.addEventListener('click', async () => { if (confirm("Supprimer l'utilisateur ?")) db.collection('users').doc(d.id).delete(); });
       card.append(title, role, del);
       container.appendChild(card);
@@ -528,9 +576,9 @@ function loadTutorialsAdmin() {
     container.innerHTML = '';
     snap.docs.forEach(d => {
       const t = d.data();
-      const card = document.createElement('div'); card.className = 'card';
+      const card = document.createElement('div'); card.className = 'card glass';
       const title = document.createElement('h3'); title.textContent = t.title;
-      const del = document.createElement('button'); del.className = 'btn small danger'; del.textContent = 'Supprimer';
+      const del = document.createElement('button'); del.className = 'btn btn-sm btn-danger'; del.textContent = 'Supprimer';
       del.addEventListener('click', async () => { if (confirm("Supprimer le tutoriel ?")) db.collection('tutorials').doc(d.id).delete(); });
       card.append(title, del);
       container.appendChild(card);
@@ -642,6 +690,7 @@ ensureIconDatalist();
       navigator.serviceWorker.register('./service-worker.js').catch(err => console.warn('SW', err));
     }
     bindTheme();
+    showView('dashboard');
     bindNav();
     bindAssist();
     bindMail();
