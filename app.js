@@ -146,6 +146,15 @@ function suppressBrowserInstallPrompts() {
   });
 }
 
+let firestoreRulesErrorShown = false;
+function firestoreWarn(label, err) {
+  console.warn(label, err);
+  if (err && (err.code === 'permission-denied' || /permission/i.test(String(err.message || ''))) && !firestoreRulesErrorShown) {
+    firestoreRulesErrorShown = true;
+    toast('Accès refusé par Firestore : republiez firestore.rules dans la console Firebase.');
+  }
+}
+
 function toast(message) {
   const region = $('toasts');
   if (!region) return;
@@ -286,7 +295,7 @@ function watchOwnRole(uid) {
     if (prevRole && prevRole !== state.role) {
       toast(state.role === 'admin' ? 'Accès administrateur activé.' : 'Accès administrateur retiré.');
     }
-  }, err => console.warn('watchOwnRole', err));
+  }, err => firestoreWarn('watchOwnRole', err));
 }
 
 async function handleAuthState(user) {
@@ -555,7 +564,7 @@ function loadTutorials() {
       container.appendChild(h);
       byCat[cat].forEach(t => container.appendChild(renderTutorialCard(t)));
     });
-  });
+  }, err => firestoreWarn('loadTutorials', err));
 }
 
 function renderTutorialCard(t) {
@@ -717,7 +726,7 @@ function loadCommandsHistory() {
         if (confirm('Supprimer cette commande ?')) await db.collection('commands').doc(btn.dataset.delCmd).delete();
       });
     });
-  }, err => console.warn('loadCommandsHistory', err));
+  }, err => firestoreWarn('loadCommandsHistory', err));
 }
 
 function escapeHtml(value) {
@@ -742,7 +751,7 @@ function watchCommands() {
         processedCommands.add(command.id);
         executeCommand(command);
       });
-    }, err => console.warn('watchCommands', err));
+    }, err => firestoreWarn('watchCommands', err));
 }
 
 async function executeCommand(command) {
@@ -801,7 +810,7 @@ function loadIncidents() {
       if (active) renderWorkspace(active);
       else closeIncidentWorkspace();
     }
-  }, err => console.warn('loadIncidents', err));
+  }, err => firestoreWarn('loadIncidents', err));
 }
 
 function renderIncidents() {
@@ -1160,7 +1169,7 @@ function startWorkspaceCommands(incidentId) {
       .map(d => ({ id: d.id, ...d.data() }))
       .filter(r => r.incidentId === incidentId);
     renderWorkspaceCommands();
-  }, err => console.warn('startWorkspaceCommands', err));
+  }, err => firestoreWarn('startWorkspaceCommands', err));
 }
 
 function renderWorkspaceCommands() {
@@ -1306,7 +1315,7 @@ function loadShortcutPresets() {
     refreshPresetSelect();
     const inc = activeIncident();
     if (inc) renderWorkspace(inc);
-  }, err => console.warn('loadShortcutPresets', err));
+  }, err => firestoreWarn('loadShortcutPresets', err));
 }
 
 function refreshPresetSelect() {
@@ -1527,7 +1536,7 @@ function loadUsers() {
       card.append(header, actions);
       container.appendChild(card);
     });
-  }, err => console.warn('loadUsers', err));
+  }, err => firestoreWarn('loadUsers', err));
 }
 
 /* ------------------------- Notifications : liste admin + popup ------------------------- */
@@ -1538,7 +1547,7 @@ function loadAdminNotifications() {
       .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
     state.adminNotifications = docs;
     renderAdminNotifications(docs);
-  }, err => console.warn('loadAdminNotifications', err));
+  }, err => firestoreWarn('loadAdminNotifications', err));
 }
 
 function renderAdminNotifications(list) {
@@ -1747,15 +1756,25 @@ function loadTutorialsAdmin() {
       headText.append(title, sub); header.append(img, headText);
       const actions = document.createElement('div'); actions.className = 'card-actions';
       if (t.category) { const badge = document.createElement('span'); badge.className = 'badge'; badge.textContent = t.category; actions.appendChild(badge); }
+      const pub = document.createElement('span');
+      pub.className = 'badge ' + (t.published === true ? 'badge--success' : 'badge--accent');
+      pub.textContent = t.published === true ? 'Publié' : 'Brouillon';
+      actions.appendChild(pub);
+      const toggle = document.createElement('button'); toggle.className = 'btn btn-sm';
+      toggle.textContent = t.published === true ? 'Dépublier' : 'Publier';
+      toggle.addEventListener('click', async () => {
+        await db.collection('tutorials').doc(d.id).update({ published: t.published !== true });
+        toast(t.published === true ? 'Tutoriel dépublié.' : 'Tutoriel publié.');
+      });
       const edit = document.createElement('button'); edit.className = 'btn btn-sm'; edit.textContent = 'Modifier';
       edit.addEventListener('click', () => openTutModal({ id: d.id, ...t }));
       const del = document.createElement('button'); del.className = 'btn btn-sm btn-danger'; del.textContent = 'Supprimer';
       del.addEventListener('click', async () => { if (confirm("Supprimer le tutoriel ?")) db.collection('tutorials').doc(d.id).delete(); });
-      actions.append(edit, del);
+      actions.append(toggle, edit, del);
       card.append(header, actions);
       container.appendChild(card);
     });
-  }, err => console.warn('loadTutorialsAdmin', err));
+  }, err => firestoreWarn('loadTutorialsAdmin', err));
 }
 
 function openTutModal(tut) {
@@ -1766,6 +1785,8 @@ function openTutModal(tut) {
   $('tut-category').value = tut ? (tut.category || '') : '';
   $('tut-video').value = tut ? (tut.videoUrl || '') : '';
   $('tut-icon').value = tut ? (tut.icon || '') : '';
+  const pub = $('tut-published');
+  if (pub) pub.checked = tut ? tut.published === true : true;
   $('tut-modal-title').textContent = tut ? 'Modifier le tutoriel' : 'Ajouter un tutoriel';
   openModal('tut-modal');
 }
@@ -1783,7 +1804,8 @@ function bindTutorialForm() {
       description: $('tut-desc').value.trim(),
       category: $('tut-category').value.trim() || 'Divers',
       videoUrl: $('tut-video').value.trim(),
-      icon: $('tut-icon').value.trim() || 'video'
+      icon: $('tut-icon').value.trim() || 'video',
+      published: $('tut-published') ? $('tut-published').checked : true
     };
     if (!data.title || !data.videoUrl) { toast('Titre et URL de la vidéo requis.'); return; }
     const { db } = window.__matis;

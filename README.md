@@ -31,7 +31,7 @@ Icônes : uniquement des icônes Fluent d'Icons8, au format `https://img.icons8.
    - `users/{uid}` : `{ email, role: 'admin' | 'user' }`
    - `notifications/{id}` : `{ title, description, icon, displayMode: 'splash'|'inbox', target: 'all' | 'user', targetUser, startAt, endAt, buttons: [{id, label, type: 'internal'|'external'|'close', target}], active, createdAt }`
    - `incidents/{id}` : `{ title, description, app, targetUid, battery, model, osVersion, storageFree, ip, screenshot, status: 'Ouvert'|'En cours'|'Résolu', notes, resolvedAt, createdBy, createdAt }`
-   - `tutorials/{id}` : `{ title, description, category, videoUrl, icon, published }`
+   - `tutorials/{id}` : `{ title, description, category, videoUrl, icon, published: true|false }`
    - `analytics/{id}` : `{ type, data, uid, at }`
    - `acknowledgements/{id}` : `{ notificationId, uid, at }`
    - `shortcutPresets/{id}` : `{ name, shortcutName, input, description, icon, createdAt }`
@@ -59,7 +59,7 @@ Seul un compte déjà `admin` peut attribuer le rôle `admin` (`firestore.rules`
   - l'**historique des commandes envoyées pour cet incident** (`commands/{id}.incidentId`), en temps réel, avec suppression ;
   - les actions **Marquer en cours / Ouvert**, **Modifier l'incident** et **Résoudre et fermer** (statut `Résolu` + `resolvedAt`, ce qui reverrouille les diagnostics).
 - **Presets de liens Shortcuts** (`Assistance & commandes`) : liste des presets + bouton **Ajouter un preset…** (popup). Chaque preset s'enregistre dans `shortcutPresets` (`name`, `shortcutName`, `input`, `description`, `icon`). Ils sont utilisables depuis l'assistance (envoyer / copier le lien / charger dans le formulaire de commande) et depuis les applications de diagnostic de la maintenance.
-- **Tutoriels admin** : liste des tutoriels + bouton **Ajouter un tutoriel…** (popup) ; chaque tutoriel peut être modifié depuis sa carte.
+- **Tutoriels admin** : liste des tutoriels + bouton **Ajouter un tutoriel…** (popup) ; chaque tutoriel peut être modifié depuis sa carte. La case **Publié** (cochée par défaut à la création) détermine s'il apparaît dans la vue utilisateur « Tutoriels » (`published: true`) ; un bouton **Publier / Dépublier** est disponible sur chaque carte.
 - **Utilisateurs & admins** : liste des profils + bouton **Ajouter un compte…** (popup) ; chaque compte non-admin peut être modifié.
 
 ## 2. Déploiement sur GitHub Pages
