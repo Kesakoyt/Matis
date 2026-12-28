@@ -30,12 +30,12 @@ Icônes : uniquement des icônes Fluent d'Icons8, au format `https://img.icons8.
 5. (Optionnel) Dans la console Firebase, créez les collections/documents de référence :
    - `users/{uid}` : `{ email, role: 'admin' | 'user' }`
    - `notifications/{id}` : `{ title, description, icon, displayMode: 'splash'|'inbox', target: 'all' | 'user', targetUser, startAt, endAt, buttons: [{id, label, type: 'internal'|'external'|'close', target}], active, createdAt }`
-   - `incidents/{id}` : `{ title, description, app, targetUid, battery, model, osVersion, storageFree, ip, screenshot, status: 'Ouvert'|'En cours'|'Résolu', createdBy, createdAt }`
+   - `incidents/{id}` : `{ title, description, app, targetUid, battery, model, osVersion, storageFree, ip, screenshot, status: 'Ouvert'|'En cours'|'Résolu', notes, resolvedAt, createdBy, createdAt }`
    - `tutorials/{id}` : `{ title, description, category, videoUrl, icon, published }`
    - `analytics/{id}` : `{ type, data, uid, at }`
    - `acknowledgements/{id}` : `{ notificationId, uid, at }`
    - `shortcutPresets/{id}` : `{ name, shortcutName, input, description, icon, createdAt }`
-   - `commands/{id}` : `{ type: 'shortcut'|'message'|'internal', targetUid: '<uid>'|'all', shortcutName, input, message, view, status: 'pending'|'done'|'failed', createdBy, createdAt, doneAt, doneBy }`
+   - `commands/{id}` : `{ type: 'shortcut'|'message'|'internal', targetUid: '<uid>'|'all', incidentId, shortcutName, input, message, view, status: 'pending'|'done'|'failed', createdBy, createdAt, doneAt, doneBy }`
 
 ### 1.1. Ajouter un administrateur
 
@@ -51,7 +51,13 @@ Seul un compte déjà `admin` peut attribuer le rôle `admin` (`firestore.rules`
   - `Au démarrage de la PWA` (`displayMode: 'splash'`) : overlay plein écran à l'ouverture + présent dans les notifications utilisateur ;
   - `Uniquement dans les notifications utilisateur` (`displayMode: 'inbox'`) : aucun overlay au démarrage, visible uniquement dans la vue « Notifications ».
   - Champs **Date de début** / **Date de fin** (optionnels) : la notification n'est ni affichée au démarrage ni visible dans les notifications utilisateur en dehors de sa plage (`startAt`, `endAt` en ISO).
-- **Maintenance** : liste des incidents + bouton **Ajouter un incident** (popup). Il faut d'abord **créer un incident** pour débloquer les « Applications de diagnostic » (les presets Shortcuts sont alors envoyables en un clic vers l'appareil concerné). L'**historique complet** de tous les incidents est affiché avec recherche, filtre par statut, changement de statut et suppression. Passer tous les incidents en `Résolu` reverrouille les diagnostics.
+- **Maintenance** : liste des incidents + bouton **Ajouter un incident** (popup). Il faut d'abord **créer un incident** pour débloquer les « Applications de diagnostic » (les presets Shortcuts sont alors envoyables en un clic vers l'appareil concerné). L'**historique complet** de tous les incidents est affiché avec recherche, filtre par statut, bouton **Ouvrir le poste**, changement de statut et suppression. Passer tous les incidents en `Résolu` reverrouille les diagnostics.
+- **Poste de diagnostic plein écran (un incident)** : accessible depuis « Ouvrir le poste de diagnostic… » dans les applications de diagnostic, en cliquant un preset de diagnostic ou via « Ouvrir le poste » sur une ligne de l'historique. Ce panel unique regroupe :
+  - les **applications de diagnostic / presets Shortcuts** (un clic envoie la commande à l'appareil de l'incident et l'ajoute à son historique), avec création rapide de preset et lancement direct sur cet appareil ;
+  - le **formulaire d'envoi de commande** (raccourci, message ou ouverture de section) vers la cible de l'incident ;
+  - la **fiche incident** (appareil, système, batterie, stockage, IP, capture, statut) et les **notes de diagnostic** enregistrées dans `incidents/{id}.notes` ;
+  - l'**historique des commandes envoyées pour cet incident** (`commands/{id}.incidentId`), en temps réel, avec suppression ;
+  - les actions **Marquer en cours / Ouvert**, **Modifier l'incident** et **Résoudre et fermer** (statut `Résolu` + `resolvedAt`, ce qui reverrouille les diagnostics).
 - **Presets de liens Shortcuts** (`Assistance & commandes`) : liste des presets + bouton **Ajouter un preset…** (popup). Chaque preset s'enregistre dans `shortcutPresets` (`name`, `shortcutName`, `input`, `description`, `icon`). Ils sont utilisables depuis l'assistance (envoyer / copier le lien / charger dans le formulaire de commande) et depuis les applications de diagnostic de la maintenance.
 - **Tutoriels admin** : liste des tutoriels + bouton **Ajouter un tutoriel…** (popup) ; chaque tutoriel peut être modifié depuis sa carte.
 - **Utilisateurs & admins** : liste des profils + bouton **Ajouter un compte…** (popup) ; chaque compte non-admin peut être modifié.

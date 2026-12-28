@@ -230,7 +230,11 @@
             <p>Cliquez sur « Ajouter un incident » pour accéder aux applications de diagnostic et aux presets Shortcuts.</p>
           </div>
           <div id="diagnostics-panel" class="hidden" style="margin-top:16px">
-            <div class="section-head"><h2>Applications de diagnostic</h2><img class="icon" src="https://img.icons8.com/fluency/200/check.png" alt="" style="width:16px;height:16px"></div>
+            <div class="section-head">
+              <h2>Applications de diagnostic</h2>
+              <div class="view-actions"><button id="diag-open-workspace" class="btn btn-primary btn-sm" type="button">Ouvrir le poste de diagnostic…</button></div>
+            </div>
+            <p class="muted">Sélectionnez un diagnostic pour ouvrir le poste de travail plein écran de l'incident.</p>
             <div id="diagnostic-apps" class="tile-grid"></div>
           </div>
 
@@ -420,6 +424,74 @@
     <div class="modal-foot">
       <button class="btn" type="button" data-modal-close="user-modal">Annuler</button>
       <button id="user-save" class="btn btn-primary" type="button">Ajouter / modifier le rôle</button>
+    </div>
+  </div>
+</div>
+
+<!-- Poste de diagnostic plein écran (un incident) -->
+<div id="incident-workspace" class="workspace-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="ws-title">
+  <div class="workspace glass">
+    <header class="workspace-head">
+      <div class="workspace-head-main">
+        <p class="eyebrow">Poste de diagnostic · Incident</p>
+        <h1 id="ws-title">—</h1>
+        <p id="ws-subtitle" class="view-sub"></p>
+        <div id="ws-badges" class="profile-badges"></div>
+      </div>
+      <div class="view-actions">
+        <button id="ws-status-btn" class="btn btn-sm" type="button">Marquer en cours</button>
+        <button id="ws-edit-btn" class="btn btn-sm" type="button">Modifier l'incident</button>
+        <button id="ws-resolve-btn" class="btn btn-sm btn-primary" type="button">Résoudre et fermer</button>
+        <button id="ws-close" class="btn btn-icon btn-ghost" type="button" aria-label="Fermer le poste">✕</button>
+      </div>
+    </header>
+    <div class="workspace-body">
+      <div class="workspace-grid">
+        <section class="panel glass ws-panel">
+          <div class="section-head"><h2>Applications de diagnostic & presets</h2></div>
+          <p class="muted">Un clic envoie le raccourci à l'appareil concerné par l'incident.</p>
+          <div id="ws-apps" class="tile-grid"></div>
+          <div class="view-actions">
+            <button id="ws-new-preset" class="btn btn-sm" type="button">Ajouter un preset…</button>
+            <button id="ws-direct-toggle" class="btn btn-sm" type="button">Lancer sur cet appareil…</button>
+            <button id="ws-manage-presets" class="btn btn-sm btn-ghost" type="button">Gérer les presets</button>
+          </div>
+          <div id="ws-direct" class="hidden" style="margin-top:12px">
+            <div class="field"><label class="field-label" for="ws-direct-shortcut">Raccourci iOS (nom)</label><input id="ws-direct-shortcut" class="input" placeholder="ex: Diagnostic iPhone"></div>
+            <div class="field"><label class="field-label" for="ws-direct-input">Input (optionnel)</label><input id="ws-direct-input" class="input" placeholder="ex: battery=80"></div>
+            <div class="view-actions"><button id="ws-direct-run" class="btn btn-sm btn-primary" type="button">Exécuter sur cet appareil</button></div>
+            <p id="ws-direct-url" class="field-hint"></p>
+          </div>
+        </section>
+
+        <section class="panel glass ws-panel">
+          <div class="section-head"><h2>Envoyer une commande</h2></div>
+          <p class="muted">Commandes enregistrées dans l'historique de cet incident.</p>
+          <div class="field"><label class="field-label" for="ws-cmd-target">Appareil cible</label><select id="ws-cmd-target" class="input"><option value="all">Tous les utilisateurs</option></select></div>
+          <div class="field"><label class="field-label" for="ws-cmd-type">Type de commande</label><select id="ws-cmd-type" class="input"><option value="shortcut">Raccourci iOS Shortcuts</option><option value="message">Message à afficher</option><option value="internal">Ouvrir une section</option></select></div>
+          <div class="field" data-ws-cmd-for="shortcut"><label class="field-label" for="ws-cmd-preset">Charger un preset</label><select id="ws-cmd-preset" class="input"><option value="">— Saisie libre —</option></select></div>
+          <div class="field" data-ws-cmd-for="shortcut"><label class="field-label" for="ws-cmd-shortcut">Nom du raccourci</label><input id="ws-cmd-shortcut" class="input"></div>
+          <div class="field" data-ws-cmd-for="shortcut"><label class="field-label" for="ws-cmd-input">Input du raccourci</label><input id="ws-cmd-input" class="input"></div>
+          <div class="field" data-ws-cmd-for="message"><label class="field-label" for="ws-cmd-message">Message</label><textarea id="ws-cmd-message" class="input textarea"></textarea></div>
+          <div class="field" data-ws-cmd-for="internal"><label class="field-label" for="ws-cmd-view">Section à ouvrir</label><select id="ws-cmd-view" class="input"><option value="notifications">Notifications</option><option value="tutorials">Tutoriels</option><option value="mail">Rédacteur d'email</option><option value="dashboard">Accueil</option></select></div>
+          <div class="view-actions"><button id="ws-cmd-send" class="btn btn-primary" type="button">Envoyer la commande</button></div>
+        </section>
+
+        <section class="panel glass ws-panel">
+          <div class="section-head"><h2>Fiche incident & compte-rendu</h2></div>
+          <div id="ws-info" class="ws-info"></div>
+          <div class="field" style="margin-top:16px"><label class="field-label" for="ws-notes">Notes de diagnostic</label><textarea id="ws-notes" class="input textarea" placeholder="Actions menées, observations, conclusions…"></textarea></div>
+          <div class="view-actions">
+            <button id="ws-notes-save" class="btn btn-sm btn-primary" type="button">Enregistrer les notes</button>
+            <button id="ws-delete" class="btn btn-sm btn-danger" type="button">Supprimer l'incident</button>
+          </div>
+        </section>
+
+        <section class="panel glass ws-panel ws-panel--wide">
+          <div class="section-head"><h2>Historique des commandes envoyées pour cet incident</h2></div>
+          <div id="ws-commands" class="table-wrap"></div>
+        </section>
+      </div>
     </div>
   </div>
 </div>
