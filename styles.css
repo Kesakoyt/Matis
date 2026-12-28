@@ -218,6 +218,10 @@ img, svg { display: block; max-width: 100%; }
 .card h3 { font-size: 15px; font-weight: 650; letter-spacing: -0.01em; }
 .card .muted { font-size: 13px; color: var(--text-3); }
 .card .card-actions { margin-top: 12px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.video-embed { position: relative; width: 100%; margin-top: 14px; aspect-ratio: 16 / 9; border-radius: 10px; overflow: hidden; background: rgba(16, 24, 40, 0.06); }
+.video-embed iframe, .video-embed video { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.video-embed--fallback { aspect-ratio: auto; display: flex; flex-direction: column; gap: 6px; padding: 14px; font-size: 13px; }
+.video-embed--fallback a { word-break: break-all; color: var(--accent); }
 
 /* ---------- Boutons ---------- */
 .btn {

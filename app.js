@@ -536,18 +536,78 @@ function hideSplash() {
 /* ------------------------- Tutoriels ------------------------- */
 function getVideoInfo(url) {
   if (!url) return null;
-  if (url.includes('youtube.com/watch')) { const m = url.match(/[?&]v=([\w-]{6,})/); if (m) return { type: 'youtube', id: m[1] }; }
-  if (url.includes('youtu.be/')) { const m = url.match(/youtu\.be\/([\w-]{6,})/); if (m) return { type: 'youtube', id: m[1] }; }
-  if (url.includes('vimeo.com/')) { const m = url.match(/vimeo\.com\/(\d+)/); if (m) return { type: 'vimeo', id: m[1] }; }
+  const raw = String(url).trim();
+  let parsed;
+  try { parsed = new URL(raw); } catch (e) { return null; }
+  const host = parsed.hostname.toLowerCase().replace(/^www\./, '');
+  const path = parsed.pathname;
+  let m;
+  // YouTube : watch?v=, youtu.be/, /embed/, /shorts/, /live/, m.youtube.com
+  if (host === 'youtu.be') {
+    m = path.match(/^\/([\w-]{6,})/);
+    if (m) return { type: 'youtube', id: m[1] };
+  }
+  if (host === 'youtube.com' || host === 'm.youtube.com' || host === 'youtube-nocookie.com' || host === 'music.youtube.com') {
+    m = parsed.searchParams.get('v') || path.match(/^\/(?:embed|shorts|live|v)\/([\w-]{6,})/);
+    const id = Array.isArray(m) ? m[1] : m;
+    if (id && /^[\w-]{6,}$/.test(id)) return { type: 'youtube', id };
+  }
+  // Vimeo : vimeo.com/123456789 ou player.vimeo.com/video/123456789
+  if (host === 'vimeo.com' || host === 'player.vimeo.com') {
+    m = path.match(/(?:^|\/)(\d{6,})/);
+    if (m) return { type: 'vimeo', id: m[1] };
+  }
+  // Google Drive : drive.google.com/file/d/<id>/view
+  if (host === 'drive.google.com') {
+    m = path.match(/\/file\/d\/([\w-]{10,})/);
+    if (m) return { type: 'drive', id: m[1] };
+  }
+  // Fichier vidéo direct (mp4, webm, ogg, mov, m4v) ou lien Firebase Storage /?alt=media
+  if (/\.(mp4|webm|ogg|ogv|m4v|mov)(\?|$)/i.test(raw) ||
+      (host.includes('firebasestorage.googleapis.com') && parsed.searchParams.get('alt') === 'media')) {
+    return { type: 'file', url: raw };
+  }
   return null;
 }
 
 function videoEmbedUrl(url) {
   const v = getVideoInfo(url);
   if (!v) return null;
-  if (v.type === 'youtube') return 'https://www.youtube.com/embed/' + v.id;
+  if (v.type === 'youtube') return 'https://www.youtube-nocookie.com/embed/' + v.id + '?rel=0';
   if (v.type === 'vimeo') return 'https://player.vimeo.com/video/' + v.id;
+  if (v.type === 'drive') return 'https://drive.google.com/file/d/' + v.id + '/preview';
+  if (v.type === 'file') return v.url;
   return null;
+}
+
+function renderVideoPlayer(url, title) {
+  const info = getVideoInfo(url || '');
+  const wrap = document.createElement('div');
+  wrap.className = 'video-embed';
+  if (!info) {
+    wrap.classList.add('video-embed--fallback');
+    const p = document.createElement('p'); p.className = 'muted';
+    p.textContent = 'Lien vidéo externe (lecture sur le site source) :';
+    const a = document.createElement('a'); a.href = url; a.target = '_blank'; a.rel = 'noopener noreferrer';
+    a.textContent = url;
+    wrap.append(p, a);
+    return wrap;
+  }
+  if (info.type === 'file') {
+    const video = document.createElement('video');
+    video.src = info.url; video.controls = true; video.playsInline = true; video.preload = 'metadata';
+    wrap.appendChild(video);
+    return wrap;
+  }
+  const iframe = document.createElement('iframe');
+  iframe.src = videoEmbedUrl(url);
+  iframe.title = title || 'Vidéo du tutoriel';
+  iframe.loading = 'lazy';
+  iframe.referrerPolicy = 'strict-origin-when-cross-origin';
+  iframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen';
+  iframe.allowFullscreen = true;
+  wrap.appendChild(iframe);
+  return wrap;
 }
 
 function loadTutorials() {
@@ -581,27 +641,14 @@ function renderTutorialCard(t) {
   headText.append(title, desc);
   header.append(img, headText);
   const badge = document.createElement('span'); badge.className = 'badge badge--accent'; badge.textContent = t.category || 'Divers';
-  const embed = videoEmbedUrl(t.videoUrl || '');
-  if (embed) {
-    const iframe = document.createElement('iframe');
-    iframe.src = embed;
-    iframe.title = t.title;
-    iframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture';
-    iframe.allowFullscreen = true;
-    iframe.style.width = '100%';
-    iframe.style.aspectRatio = '16 / 9';
-    iframe.style.border = 'none';
-    iframe.style.borderRadius = '8px';
-  }
   const linkBtn = document.createElement('button');
   linkBtn.className = 'btn btn-sm';
   linkBtn.textContent = 'Ouvrir la vidéo';
   linkBtn.addEventListener('click', () => window.open(t.videoUrl, '_blank', 'noopener'));
   const actions = document.createElement('div'); actions.className = 'card-actions';
-  actions.appendChild(badge);
-  actions.appendChild(linkBtn);
-  if (embed) actions.appendChild(iframe);
+  actions.append(badge, linkBtn);
   card.append(header, actions);
+  if (t.videoUrl) card.appendChild(renderVideoPlayer(t.videoUrl, t.title));
   return card;
 }
 
@@ -1772,6 +1819,7 @@ function loadTutorialsAdmin() {
       del.addEventListener('click', async () => { if (confirm("Supprimer le tutoriel ?")) db.collection('tutorials').doc(d.id).delete(); });
       actions.append(toggle, edit, del);
       card.append(header, actions);
+      if (t.videoUrl) card.appendChild(renderVideoPlayer(t.videoUrl, t.title));
       container.appendChild(card);
     });
   }, err => firestoreWarn('loadTutorialsAdmin', err));
